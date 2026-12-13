@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#132131">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>BoatGCS</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#0d1520;--panel:#132131;--panel2:#1a2c40;--line:#284059;--ink:#e6eef7;--dim:#8aa1b8;
+  --accent:#ff8a1f;--ok:#2ecc71;--warn:#f5c542;--bad:#ff4d4d;--target:#e94cff;--btn:#21384f}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,select,input{font:inherit;color:var(--ink);background:var(--btn);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+button{cursor:pointer}button:hover{filter:brightness(1.2)}button:disabled{opacity:.45;cursor:default}
+input{background:#0e1a27;width:100%}
+button.on{background:var(--accent);color:#111;border-color:var(--accent);font-weight:600}
+button.danger{background:#5a1f24;border-color:#86313a}
+button.go{background:#1d5a36;border-color:#2b8450}
+#app{display:grid;grid-template-rows:auto 1fr;height:100vh}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+header .brand{font-weight:700;font-size:16px;margin-right:6px}header .brand b{color:var(--accent)}
+.sep{width:1px;height:26px;background:var(--line);margin:0 4px}
+#linkDot{width:12px;height:12px;border-radius:50%;background:var(--bad);display:inline-block}
+#linkTxt{color:var(--dim);min-width:120px}
+main{display:grid;grid-template-columns:380px 1fr 340px;min-height:0}
+#left,#right{background:var(--panel);overflow:auto;min-height:0}
+#left{border-right:1px solid var(--line);padding:8px}
+#right{border-left:1px solid var(--line);display:flex;flex-direction:column}
+#hud{width:100%;height:290px;display:block;border-radius:8px;background:#000}
+#tele{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.cell{background:var(--panel2);border-radius:6px;padding:6px 8px}
+.cell .l{color:var(--dim);font-size:11px}.cell .v{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cell.wide{grid-column:span 2}.cell .v small{font-size:12px;color:var(--dim);font-weight:400}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+#mapwrap{position:relative;min-height:0}#map{position:absolute;inset:0;background:#0a1118}
+#maptools{position:absolute;z-index:500;top:10px;left:54px;display:flex;gap:6px;flex-wrap:wrap}
+#maptools button,#maptools select{background:rgba(19,33,49,.92)}#maptools button.on{background:var(--accent);color:#111}
+#banner{position:absolute;z-index:600;top:56px;left:50%;transform:translateX(-50%);background:var(--bad);color:#fff;
+  padding:8px 16px;border-radius:8px;font-weight:700;display:none;box-shadow:0 4px 18px #0008}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;border-radius:0;background:transparent;padding:10px;color:var(--dim)}
+.tabs button.on{color:var(--ink);background:var(--panel2);border-bottom:2px solid var(--accent)}
+.tab{display:none;padding:10px;overflow:auto;flex:1}.tab.on{display:block}
+h3{margin:12px 0 6px;font-size:13px;color:var(--dim);font-weight:600}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:4px;border-bottom:1px solid var(--line);text-align:left;font-size:12px}
+th{color:var(--dim);font-weight:500}
+td input{padding:3px 5px}
+tr.cur td{background:#3a2a10}
+.hint{color:var(--dim);font-size:12px}
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;background:var(--btn)}
+.badge.warn{background:#6b5200}.badge.ok{background:#1d5a36}
+#log{font:12px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap}
+#log .err{color:var(--bad)}#log .warn{color:var(--warn)}#log .ok{color:var(--ok)}
+.wpicon{background:var(--accent);color:#111;border:2px solid #fff;border-radius:50%;width:26px;height:26px;
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;box-shadow:0 1px 4px #000a}
+.wpicon.cur{background:var(--target);color:#fff}
+.homeicon{background:#2ecc71;color:#111;border:2px solid #fff;border-radius:6px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-weight:800}
+.boaticon svg{filter:drop-shadow(0 1px 3px #000)}
+.leaflet-container{cursor:default}.adding .leaflet-container{cursor:crosshair}
+.rcT td{font-size:12px}.rcbar{position:relative;height:12px;background:#0e1a27;border-radius:3px}.rcbar i{position:absolute;top:0;bottom:0;background:#2b4b6a}.rcbar b{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--accent)}
+#joyBox{position:absolute;z-index:560;right:14px;bottom:28px;background:rgba(19,33,49,.94);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:214px;user-select:none;-webkit-user-select:none;box-shadow:0 4px 18px #0008}
+#joyBox .jhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+#joyPad{position:relative;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,#1d3550 0 30%,#14273b 31%);border:2px solid #2d4c6c;touch-action:none;margin:0 auto 6px}
+#joyPad::before{content:'';position:absolute;left:50%;top:8px;bottom:8px;border-left:1px dashed #33536f}#joyPad::after{content:'';position:absolute;top:50%;left:8px;right:8px;border-top:1px dashed #33536f}
+#joyKnob{position:absolute;width:62px;height:62px;border-radius:50%;left:64px;top:64px;background:var(--accent);box-shadow:0 2px 8px #000a;z-index:1}
+#joyBox.active #joyKnob{background:#ffb15c}
+.zv{width:10px;height:10px;background:#ff4d4d;border:2px solid #fff;border-radius:2px;box-shadow:0 1px 3px #000a}.zv.first{width:14px;height:14px;background:#fff;border-color:#ff4d4d}
+#confirmBox{position:absolute;z-index:700;background:rgba(19,33,49,.97);border:1px solid #86313a;border-radius:10px;padding:10px 12px;width:250px;box-shadow:0 6px 22px #000b}
+#confirmBox button{min-width:80px;min-height:38px}
+fieldset{border:1px solid var(--line);border-radius:8px;margin:8px 0;padding:8px}
+legend{color:var(--dim);font-size:12px;padding:0 4px}
+label.inl{display:flex;gap:6px;align-items:center}
+@media (max-width:1100px) and (min-width:761px){main{grid-template-columns:1fr;grid-template-rows:auto 60vh auto}#left,#right{border:0}}
+/* ===================== phone layout (portrait, and landscape on touch phones) ===================== */
+#phoneNav,#chips{display:none}
+#connBar,#modeBar{display:contents}
+@media (max-width:760px), (max-height:500px) and (pointer:coarse){
+  html,body{font-size:15px;overscroll-behavior:none}
+  button,select{min-height:42px}
+  input,select{font-size:16px}
+  #app{height:100dvh;grid-template-rows:auto minmax(0,1fr) auto}
+  header{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:6px 8px;padding-top:max(6px,env(safe-area-inset-top))}
+  header .brand,header .sep,#baud,header label.inl{display:none}
+  #connBar{display:flex;grid-column:1/4;gap:6px;align-items:center;min-width:0}
+  #connBar #linkTxt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+  #btnArm{grid-column:4;grid-row:1;font-weight:700}
+  #modeBar{display:contents}#modeBar .mode{grid-row:2;padding:6px 2px;font-weight:600;font-size:13px}
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  #mapwrap{grid-row:1;grid-column:1}
+  #left,#right{grid-row:2;grid-column:1;height:44dvh;display:none;border:0;border-top:1px solid var(--line)}
+  body[data-panel=hud] #left{display:block}
+  body[data-panel=tab] #right{display:flex}
+  #right .tabs{display:none}
+  #hud{height:210px}
+  #tele{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .cell .v{font-size:17px}
+  #maptools{left:8px;right:8px;top:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  #maptools::-webkit-scrollbar{display:none}
+  #maptools>*{flex:none}
+  .leaflet-control-zoom{display:none}
+  #chips{display:flex;position:absolute;z-index:520;left:8px;right:8px;top:60px;gap:5px;flex-wrap:wrap;pointer-events:none}
+  #chips span{background:rgba(10,18,28,.82);border:1px solid #2a4560;border-radius:8px;padding:3px 7px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #chips small{color:var(--dim);font-weight:400;margin-right:3px}
+  #chips .tap{pointer-events:auto}
+  #banner{top:auto;bottom:12px;width:calc(100% - 24px);text-align:center;font-size:13px}
+  #joyBox{right:8px;bottom:8px;width:178px;padding:8px}
+  #joyPad{width:150px;height:150px}#joyKnob{width:54px;height:54px}
+  #joyBox .jhead .hint{display:none}#joyBox label.inl{font-size:12px}#joyPow{width:78px!important}
+  body:not([data-panel=map]) #joyBox{width:140px;padding:6px 8px}
+  body:not([data-panel=map]) #joyPad{width:112px;height:112px}body:not([data-panel=map]) #joyKnob{width:42px;height:42px}
+  body:not([data-panel=map]) #joyBox .jhead,body:not([data-panel=map]) #joyOut{display:none}
+  body:not([data-panel=map]) #joyPow{width:58px!important}body:not([data-panel=map]) #joyBox label.inl{gap:4px;font-size:11px}
+  #toast{bottom:auto!important;top:100px;max-width:calc(100% - 24px)!important}
+  #phoneNav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  #phoneNav button{border:0;border-radius:0;background:transparent;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 7px;font-size:11px;min-height:54px}
+  #phoneNav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #phoneNav button.on{color:var(--accent)}
+  .tab{padding:10px 12px}
+  td input{padding:6px}
+}
+/* landscape phone: map left, panel right */
+@media (max-height:500px) and (pointer:coarse) and (orientation:landscape){
+  header{grid-template-columns:repeat(9,minmax(0,1fr));padding:4px 8px}
+  header button,header select{min-height:36px;padding:4px 6px}
+  #connBar{grid-column:1/5;grid-row:1}#btnArm{grid-column:9;grid-row:1}
+  #modeBar .mode{grid-row:1}
+  #modeBar .mode:nth-child(1){grid-column:5}#modeBar .mode:nth-child(2){grid-column:6}#modeBar .mode:nth-child(3){grid-column:7}#modeBar .mode:nth-child(4){grid-column:8}
+  #joyBox{width:140px;padding:6px 8px}#joyPad{width:112px;height:112px}#joyKnob{width:42px;height:42px}
+  #joyBox .jhead,#joyOut{display:none}
+  #joyPow{width:58px!important}#joyBox label.inl{gap:4px;font-size:11px}
+  #phoneNav button{min-height:44px;padding:3px 0;flex-direction:row;justify-content:center;gap:6px}
+  #maptools button,#maptools select{min-height:36px}
+  main{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr)}
+  #left,#right{grid-row:1;grid-column:2;height:auto;width:min(360px,46vw);border-top:0;border-left:1px solid var(--line)}
+  #hud{height:180px}
+  #chips{top:58px}
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <span class="brand">Boat<b>GCS</b></span>
+  <select id="baud" title="Baud rate: 57600 for SiK radio, 115200 for USB cable">
+    <option value="57600">57600 (radio)</option><option value="115200">115200 (USB)</option>
+  </select>
+  <div id="connBar">
+  <button id="btnConnect">Connect</button>
+  <button id="btnSim" title="Simulated boat starting at the map centre">Start simulator</button>
+  <span id="linkDot"></span><span id="linkTxt">Not connected</span>
+  </div>
+  <span class="sep"></span>
+  <div id="modeBar">
+  <button class="mode" data-m="MANUAL">MANUAL</button>
+  <button class="mode" data-m="AUTO">AUTO</button>
+  <button class="mode" data-m="HOLD">HOLD</button>
+  <button class="mode" data-m="RTL">RTL</button>
+  </div>
+  <span class="sep"></span>
+  <button id="btnArm" class="go">ARM</button>
+  <span class="sep"></span>
+  <label class="inl hint">Speed <select id="spdUnit"><option>km/h</option><option>knots</option><option>mph</option><option>m/s</option></select></label>
+</header>
+<main>
+<section id="left">
+  <canvas id="hud"></canvas>
+  <div id="tele"></div>
+  <div class="row"><button id="btnTrip">Reset trip distance</button><button id="btnSetHome">Set home = boat</button></div>
+  <div class="hint" id="simHelp" style="display:none">Simulator: arm in MANUAL, then drive with the on-screen joystick or W/A/S/D.
+    <div class="row"><button id="btnDrop">Simulate radio dropout (30 s)</button><button id="btnPwr">Simulate power loss</button></div></div>
+</section>
+<section id="mapwrap">
+  <div id="map"></div>
+  <div id="maptools">
+    <button id="btnAdd">Add waypoints</button>
+    <button id="btnClearAll">Clear all waypoints</button>
+    <button id="btnZone" title="Outline an area the boat must never enter">Draw no-go zone</button>
+    <button id="btnFollow">Follow boat</button>
+    <button id="btnCenter">Center boat</button>
+    <button id="btnClearTrail">Clear trail</button>
+    <select id="layerSel"><option value="sat">Satellite</option><option value="street">Streets</option><option value="osm">OpenStreetMap</option></select>
+  </div>
+  <div id="joyBox" style="display:none">
+    <div class="jhead"><b>Manual drive</b><span class="hint">drag, or W A S D</span></div>
+    <div id="joyPad"><div id="joyKnob"></div></div>
+    <label class="inl hint">Power <input id="joyPow" type="range" min="10" max="100" step="5" value="50" style="width:100px"><span id="joyPowV">50%</span></label>
+    <div class="hint" id="joyOut">thr 0% · rud 0%</div>
+  </div>
+  <div id="confirmBox" role="dialog" style="display:none"><div id="confirmText"></div>
+    <div class="row" style="justify-content:flex-end;margin:8px 0 0"><button id="confirmNo">Cancel</button><button id="confirmYes" class="danger">Delete</button></div></div>
+  <div id="chips"></div>
+  <div id="banner">LINK LOST</div>
+  <div id="toast" style="display:none;position:absolute;z-index:600;bottom:28px;left:50%;transform:translateX(-50%);max-width:520px;background:rgba(19,33,49,.96);border:1px solid var(--line);border-radius:8px;padding:8px 14px;text-align:center;box-shadow:0 4px 18px #0008"></div>
+  <div id="mapMsg" style="display:none;position:absolute;z-index:550;left:50%;top:45%;transform:translate(-50%,-50%);max-width:440px;background:rgba(19,33,49,.95);border:1px solid var(--line);border-radius:10px;padding:14px 18px;text-align:center"></div>
+</section>
+<section id="right">
+  <div class="tabs"><button data-t="tMission" class="on">Mission</button><button data-t="tParams">Settings</button><button data-t="tCal">Calibrate</button><button data-t="tLog">Log</button></div>
+  <div id="tMission" class="tab on">
+    <div class="row"><span>Status:</span><span id="missionState" class="badge">No mission</span><span id="boatMission" class="hint"></span></div>
+    <div class="row">
+      <label class="inl" style="flex:1">Default throttle %<input id="defThr" type="number" min="0" max="100" value="50" style="width:70px"></label>
+      <button id="btnThrAll" title="Set every waypoint to the default throttle">Apply to all</button>
+    </div>
+    <div class="hint">Click <b>Add waypoints</b>, then click the map. Drag a marker to move it; right-click a marker to delete it.</div>
+    <table><thead><tr><th>#</th><th>Lat</th><th>Lon</th><th>Thr %</th><th></th></tr></thead><tbody id="wpBody"></tbody></table>
+    <div class="row hint" id="routeLen"></div>
+    <div class="row" id="zoneRow" style="display:none"><span id="zoneInfo"></span><button id="btnClearZones" class="danger">Clear zones</button></div>
+    <div id="zoneWarn" class="hint" style="white-space:pre-line;color:var(--warn)"></div>
+    <fieldset id="msettings">
+      <legend>Mission settings (uploaded with the waypoints)</legend>
+      <div class="row"><label class="inl">At mission end
+        <select id="endSel"><option value="0">Hold at last waypoint</option><option value="1">Return home, hold there</option></select></label></div>
+      <div class="row"><label class="inl">If link to GCS is lost
+        <select id="fsSel"><option value="0">Keep going (finish mission)</option><option value="1">Return to launch</option></select></label></div>
+      <div class="row"><label class="inl">If power is lost mid-mission
+        <select id="pwrSel"><option value="1">Return home</option><option value="2">Resume mission</option><option value="0">Stay stopped</option></select></label></div>
+      <div class="row"><label class="inl">Lost-link wait (s) <input id="fsT" type="number" min="2" max="300" value="10" style="width:70px"></label>
+        <label class="inl">Return thr % <input id="rtlThr" type="number" min="0" max="100" value="40" style="width:64px"></label></div>
+      <div class="row"><label class="inl">WP radius (m) <input id="wpRad" type="number" min="1" max="50" value="5" style="width:64px"></label></div>
+      <div class="row"><label class="inl">Return route
+        <select id="rtlPath"><option value="0">Direct, steering around no-go zones</option><option value="1">Retrace the route travelled</option></select></label></div>
+      <div class="row"><label class="inl">No-go zone margin (m) <input id="zoneMar" type="number" min="2" max="50" value="10" style="width:64px"></label></div>
+      <div class="row"><label class="inl">Hold radius (m) <input id="holdRad" type="number" min="0" max="100" value="10" style="width:64px"></label>
+        <label class="inl">Hold thr % <input id="holdThr" type="number" min="0" max="100" value="30" style="width:64px"></label></div>
+      <div class="hint">HOLD keeps the boat within the hold radius. It drifts with the motor off, and motors back if pushed outside. A radius of 0 means stop and drift. The mission is stored on the boat, so it runs even if the radio link drops.</div>
+    </fieldset>
+    <div class="row">
+      <button id="btnUpload" class="go">Upload mission to boat</button>
+      <button id="btnDownload">Read from boat</button>
+    </div>
+    <div class="row">
+      <button id="btnSave">Save file</button>
+      <button id="btnLoad">Load file</button><input id="fileIn" type="file" accept=".json" hidden>
+      <button id="btnClearWp" class="danger">Clear</button>
+    </div>
+    <div class="row"><label class="inl">Jump to WP <select id="jumpSel"></select></label><button id="btnJump">Go</button></div>
+  </div>
+  <div id="tParams" class="tab">
+    <div class="row"><button id="btnPReq">Read settings from boat</button></div>
+    <div class="hint">Changes are saved on the boat immediately.</div>
+    <table><thead><tr><th>Name</th><th>Value</th><th></th></tr></thead><tbody id="pBody"><tr><td colspan="3" class="hint">Connect, then read settings.</td></tr></tbody></table>
+  </div>
+  <div id="tCal" class="tab">
+    <div class="hint">Calibrate with the boat <b>DISARMED</b>, on the bench. Each "Set" button saves straight to the boat.</div>
+
+    <fieldset><legend>1. RC receiver</legend>
+      <div class="hint">Press Start, then move both sticks to every end several times and flip the CH3 switch both ways. Then <b>centre the steering, put the throttle at stopped</b>, and press Save.</div>
+      <table class="rcT"><thead><tr><th>Ch</th><th style="width:44%">Live</th><th>Min</th><th>Centre</th><th>Max</th></tr></thead><tbody id="rcBody"></tbody></table>
+      <div class="row"><button id="btnRcStart">Start</button><button id="btnRcSave" class="go" disabled>Save RC calibration</button></div>
+    </fieldset>
+
+    <fieldset><legend>2. Outputs: rudder and throttle</legend>
+      <div class="row"><button id="btnOutTest">Start output test</button><span id="outState" class="hint">Sliders move the real servo and ESC while the test runs.</span></div>
+      <h3>Rudder (µs)</h3>
+      <div class="row"><input id="rudSl" type="range" min="800" max="2200" step="5" value="1500" style="flex:1"><b id="rudVal" style="width:46px;text-align:right">1500</b></div>
+      <div class="row"><button class="nudge" data-s="rudSl" data-d="-10">−10</button><button class="nudge" data-s="rudSl" data-d="10">+10</button>
+        <span class="hint">Go to:</span><button class="goto" data-s="rudSl" data-p="RUD_LEFT">L</button><button class="goto" data-s="rudSl" data-p="RUD_CTR">C</button><button class="goto" data-s="rudSl" data-p="RUD_RIGHT">R</button></div>
+      <div class="row"><button class="setp" data-s="rudSl" data-p="RUD_LEFT">Set full LEFT turn</button><button class="setp" data-s="rudSl" data-p="RUD_CTR">Set straight</button><button class="setp" data-s="rudSl" data-p="RUD_RIGHT">Set full RIGHT turn</button></div>
+      <div class="hint" id="rudSaved"></div>
+      <h3>Throttle / ESC (µs)</h3>
+      <label class="inl hint" style="color:var(--warn)"><input id="propOff" type="checkbox" style="width:auto"> The propeller is removed (needed to move the throttle)</label>
+      <div class="row"><input id="thrSl" type="range" min="800" max="2200" step="5" value="1500" style="flex:1" disabled><b id="thrVal" style="width:46px;text-align:right">1500</b></div>
+      <div class="row"><button class="nudge" data-s="thrSl" data-d="-10">−10</button><button class="nudge" data-s="thrSl" data-d="10">+10</button>
+        <span class="hint">Go to:</span><button class="goto" data-s="thrSl" data-p="ESC_MIN">Rev</button><button class="goto" data-s="thrSl" data-p="ESC_NEU">Stop</button><button class="goto" data-s="thrSl" data-p="ESC_MAX">Fwd</button></div>
+      <div class="row"><button class="setp" data-s="thrSl" data-p="ESC_NEU">Set stopped</button><button class="setp" data-s="thrSl" data-p="ESC_MAX">Set full forward</button><button class="setp" data-s="thrSl" data-p="ESC_MIN">Set full reverse</button></div>
+      <div class="row"><button id="btnNoRev">No reverse (forward-only ESC)</button></div>
+      <div class="row"><label class="inl">Throttle limit % <input id="thrMax" type="number" min="5" max="100" value="100" style="width:70px"></label><button id="btnThrMax">Set</button></div>
+      <div class="hint" id="escSaved"></div>
+    </fieldset>
+
+    <fieldset><legend>3. Compass (BNO085)</legend>
+      <div class="row"><span>Calibration:</span><b id="calLevel">—</b></div>
+      <div style="height:8px;background:#0e1a27;border-radius:4px;overflow:hidden"><div id="calBar" style="height:100%;width:0;background:var(--bad)"></div></div>
+      <div class="hint" style="margin-top:6px">Away from metal and magnets, slowly turn the boat through every direction, then tilt it nose up, nose down and to each side. When the level reaches <b>High</b>, save it so the sensor starts calibrated next time.</div>
+      <div class="row"><button id="btnCalSave" class="go">Save compass calibration</button></div>
+    </fieldset>
+  </div>
+  <div id="tLog" class="tab"><div id="log"></div></div>
+</section>
+</main>
+<nav id="phoneNav" aria-label="Panels">
+  <button data-p="map"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Map</button>
+  <button data-p="hud"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 13h5l2-3 4 6 2-3h5"/></svg>HUD</button>
+  <button data-p="tMission"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 17c6-1 2-9 8-10"/></svg>Mission</button>
+  <button data-p="tParams"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Settings</button>
+  <button data-p="tCal"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Calibrate</button>
+  <button data-p="tLog"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Log</button>
+</nav>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+if (!window.L) document.addEventListener('DOMContentLoaded', () => {
+  const m = document.getElementById('map');
+  m.innerHTML = '<div style="padding:40px;max-width:520px;margin:auto;text-align:center;color:#e6eef7"><h2>The map library could not load</h2><p>BoatGCS downloads its map code from cdnjs.cloudflare.com. Open this file directly in Chrome or Edge while online (not inside a preview window).</p></div>';
+});
+</script>
+<script>
+if (window.L) {
+// ======================= utilities =======================
+// Look up an element. If it's missing (old/partial copy of this file), keep running and report it.
+const missingIds = new Set();
+const $ = id => document.getElementById(id) || (missingIds.has(id) || (missingIds.add(id), console.warn('BoatGCS: missing element #' + id)), document.createElement('input'));
+const D2R = Math.PI / 180;
+const SPP_UUID = '00001101-0000-1000-8000-00805f9b34fb';   // Bluetooth Serial Port Profile
+const wrap360 = a => ((a % 360) + 360) % 360;
+const wrap180 = a => { a = wrap360(a); return a > 180 ? a - 360 : a; };
+// Leaflet keeps counting longitude past ±180 when you pan around the world; real positions are -180..180
+const wrapLng = lng => { const w = wrap180(+lng); return w === -180 ? 180 : w; };
+function distM(a1, o1, a2, o2) {
+  const R = 6371000, dA = (a2 - a1) * D2R, dO = (o2 - o1) * D2R;
+  const h = Math.sin(dA / 2) ** 2 + Math.cos(a1 * D2R) * Math.cos(a2 * D2R) * Math.sin(dO / 2) ** 2;
+  return 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+function bearing(a1, o1, a2, o2) {
+  const y = Math.sin((o2 - o1) * D2R) * Math.cos(a2 * D2R);
+  const x = Math.cos(a1 * D2R) * Math.sin(a2 * D2R) - Math.sin(a1 * D2R) * Math.cos(a2 * D2R) * Math.cos((o2 - o1) * D2R);
+  return wrap360(Math.atan2(y, x) / D2R);
+}
+function cs(s) { let c = 0; for (let i = 0; i < s.length; i++) c ^= s.charCodeAt(i); return c.toString(16).toUpperCase().padStart(2, '0'); }
+const frame = body => `$${body}*${cs(body)}\r\n`;
+const fmtDist = m => (m == null || m < 0) ? '—' : m < 1000 ? `${m.toFixed(0)} m` : `${(m / 1000).toFixed(2)} km`;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+                set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+
+function log(text, cls = '') {
+  const d = new Date(), t = d.toTimeString().slice(0, 8);
+  const el = document.createElement('div'); el.className = cls; el.textContent = `${t}  ${text}`;
+  const L = $('log'); L.appendChild(el); while (L.childNodes.length > 500) L.removeChild(L.firstChild);
+  L.parentElement.scrollTop = L.parentElement.scrollHeight;
+}
+
+// ======================= telemetry state =======================
+const T = { fix: 0, sats: 0, hdop: 99, lat: 0, lon: 0, hdg: -1, cog: 0, spd: 0, roll: 0, pitch: 0, mode: '—', armed: 0,
+            wpIdx: 0, wpCount: 0, distWp: -1, distHome: -1, total: 0, thr: 0, rud: 0, batt: 0, flags: 0, tBrg: -1, have: false };
+let home = null;
+
+// ======================= link (serial or simulator) =======================
+const link = { kind: null, port: null, writer: null, reader: null, sim: null, lastRx: 0, rxCount: 0, rate: 0, everHeard: false };
+async function send(body) {
+  if (link.kind === 'serial' && link.writer) { try { await link.writer.write(new TextEncoder().encode(frame(body))); } catch (e) { log('Write failed: ' + e.message, 'err'); } }
+  else if (link.kind === 'sim') link.sim.receive(frame(body));
+}
+const pending = [];
+function sendAwait(body, key, tries = 3, timeout = 1000) {
+  return new Promise((resolve, reject) => {
+    let n = 0, timer;
+    const p = { key, ok: v => { clearTimeout(timer); resolve(v); }, fail: m => { clearTimeout(timer); reject(new Error(m)); } };
+    const attempt = () => {
+      if (++n > tries) { pending.splice(pending.indexOf(p), 1); reject(new Error(`No reply to ${body.split(',')[0]}`)); return; }
+      send(body); timer = setTimeout(attempt, timeout);
+    };
+    pending.push(p); attempt();
+  });
+}
+function settle(fields, ok) {
+  const rest = fields.slice(1).join(',');
+  for (let i = 0; i < pending.length; i++) {
+    if (rest === pending[i].key || rest.startsWith(pending[i].key + ',')) { const p = pending.splice(i, 1)[0]; ok ? p.ok(rest) : p.fail(rest); return; }
+  }
+}
+
+async function connectSerial() {
+  if (link.kind) { await disconnect(); return; }
+  if (!('serial' in navigator)) { log('This browser can\'t open serial or Bluetooth connections. Use Chrome or Edge on Windows/Mac, or an up-to-date Chrome on Android (Bluetooth).', 'err'); toast('Use Chrome (Android) or Chrome/Edge (desktop) to connect.', true); return; }
+  let port;
+  // the list shows USB ports and paired Bluetooth serial devices (the boat appears as "BoatPilot")
+  try { port = await navigator.serial.requestPort({ allowedBluetoothServiceClassIds: [SPP_UUID] }); }
+  catch (e) { if (e && e.name !== 'NotFoundError') log('Could not choose a port: ' + e.message, 'err'); else toast('No device chosen. On a phone, pair "BoatPilot" in Bluetooth settings first (PIN 1234).'); return; }
+  try { await port.open({ baudRate: +$('baud').value }); }
+  catch (e) { log('Could not open port: ' + e.message, 'err'); return; }
+  link.kind = 'serial'; link.port = port; link.writer = port.writable.getWriter(); link.everHeard = false; keepAwake(true);
+  log(`Serial port open at ${$('baud').value} baud`, 'ok');
+  updateConnUi(); readLoop(port);
+  setTimeout(() => { send('PREQ'); }, 1500);
+  setTimeout(() => { send('WPREQ'); }, 2500);
+  setTimeout(() => { send('ZREQ'); }, 3500);
+}
+async function readLoop(port) {
+  const dec = new TextDecoder(); let buf = '';
+  while (port.readable && link.port === port) {
+    const reader = port.readable.getReader(); link.reader = reader;
+    try {
+      for (;;) {
+        const { value, done } = await reader.read(); if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (line) onLine(line); }
+        if (buf.length > 4000) buf = '';
+      }
+    } catch (e) { if (link.port === port) log('Serial error: ' + e.message, 'err'); }
+    finally { reader.releaseLock(); }
+  }
+  if (link.port === port) { log('Serial port closed', 'warn'); link.kind = null; link.port = null; updateConnUi(); }
+}
+async function disconnect() {
+  keepAwake(false);
+  if (link.kind === 'serial') {
+    const p = link.port; link.port = null;
+    try { await link.reader?.cancel(); } catch {} try { link.writer.releaseLock(); } catch {} try { await p.close(); } catch {}
+    log('Disconnected');
+  } else if (link.kind === 'sim') { link.sim.stop(); link.sim = null; log('Simulator stopped'); }
+  link.kind = null; updateConnUi();
+}
+function startSim() {
+  if (link.kind) { disconnect(); return; }
+  const c0 = map.getCenter(), c = { lat: c0.lat, lng: wrapLng(c0.lng) };
+  if (c.lng !== c0.lng) map.setView([c.lat, c.lng], map.getZoom());   // move the view onto the real longitude
+  if (map.getZoom() < 14) { log('Tip: zoom the map into a lake before starting the simulator. Starting here anyway.', 'warn'); map.setView(c, 17); }
+  link.sim = new SimBoat(c.lat, c.lng, onLine); link.kind = 'sim'; link.everHeard = false; keepAwake(true);
+  updateConnUi(); setTimeout(() => { send('PREQ'); send('WPREQ'); send('ZREQ'); }, 400);
+}
+function updateConnUi() {
+  $('btnConnect').textContent = link.kind === 'serial' ? 'Disconnect' : 'Connect';
+  $('btnConnect').disabled = link.kind === 'sim';
+  $('btnSim').textContent = link.kind === 'sim' ? 'Stop simulator' : 'Start simulator';
+  $('btnSim').disabled = link.kind === 'serial';
+  $('simHelp').style.display = link.kind === 'sim' ? '' : 'none';
+}
+
+// ======================= incoming messages =======================
+let dl = null; // mission download in progress
+function onLine(line) {
+  const s = line.indexOf('$'); if (s < 0) return; line = line.slice(s);
+  const star = line.lastIndexOf('*'); if (star < 0) return;
+  const body = line.slice(1, star);
+  if (cs(body) !== line.slice(star + 1, star + 3).toUpperCase()) return;
+  link.lastRx = performance.now(); link.rxCount++;
+  if (!link.everHeard) { link.everHeard = true; log('Receiving data from boat', 'ok'); if (pendingHome) setTimeout(sendPendingHome, 800); }
+  const f = body.split(',');
+  (handlers[f[0]] || (() => {}))(f);
+}
+const handlers = {
+  TLM(f) {
+    const n = i => parseFloat(f[i]);
+    Object.assign(T, { fix: +f[1], sats: +f[2], hdop: n(3), lat: n(4), lon: n(5), hdg: n(6), cog: n(7), spd: n(8), roll: n(9), pitch: n(10),
+      mode: f[11], armed: +f[12], wpIdx: +f[13], wpCount: +f[14], distWp: n(15), distHome: n(16), total: n(17), thr: n(18), rud: n(19),
+      batt: n(20), flags: +f[21], tBrg: n(22), cal: f[23] == null ? -1 : +f[23], have: true });
+    onTelemetry();
+  },
+  PATH(f) { const n = +f[1]; routePts = []; for (let i = 0; i < n; i++) routePts.push([+f[2 + i * 2], +f[3 + i * 2]]); routeAt = performance.now(); },
+  ZCNT(f) { zdl = { n: +f[1], z: [] }; if (!zdl.n) finishZoneDownload(); },
+  ZINFO(f) { if (zdl) zdl.z[+f[1]] = new Array(+f[2]); },
+  ZPT(f) { if (!zdl || !zdl.z[+f[1]]) return; const z = zdl.z[+f[1]]; for (let i = 3, v = +f[2]; i + 1 < f.length; i += 2, v++) z[v] = { lat: +f[i], lon: +f[i + 1] };
+    const full = z => { for (let i = 0; i < z.length; i++) if (!z[i]) return false; return true; };
+    if (zdl.z.filter(Boolean).length === zdl.n && zdl.z.filter(Boolean).every(full)) finishZoneDownload(); },
+  HOLDPT(f) { holdPt = { lat: +f[1], lon: +f[2], r: +f[3] }; holdCircle.setLatLng([holdPt.lat, holdPt.lon]); holdCircle.setRadius(Math.max(1, holdPt.r)); },
+  HOME(f) { const h = { lat: +f[1], lon: +f[2] }; boatHome = h; if (homeDragging || pendingHome) return; if (!home || home.lat !== h.lat || home.lon !== h.lon) { home = h; drawHome(); drawMissionLine(); } },
+  MSG(f) { const t = f.slice(1).join(','); log('Boat: ' + t, /lost|refused|fail/i.test(t) ? 'warn' : ''); },
+  ACK(f) { settle(f, true); },
+  NAK(f) { log('Boat rejected: ' + f.slice(1).join(','), 'err'); settle(f, false); },
+  PRM(f) { params[f[1]] = +f[2]; renderParams(); syncFsUi(); if (typeof syncCalUi === 'function') syncCalUi(); },
+  WPN(f) { dl = { n: +f[1], wps: [] }; if (dl.n === 0) finishDownload(); },
+  WPI(f) { if (!dl) return; dl.wps[+f[1]] = { lat: +f[2], lon: +f[3], thr: +f[4] }; if (dl.wps.filter(Boolean).length === dl.n) finishDownload(); },
+};
+
+// ======================= map =======================
+const savedView = store.get('view', [20, 0, 3]);
+// One world only: no repeated copies side by side, and no panning past its edges
+const WORLD = [[-85, -180], [85, 180]];
+const map = L.map('map', { zoomControl: true, attributionControl: true, minZoom: 2, maxBounds: WORLD, maxBoundsViscosity: 1.0 })
+  .setView([Math.max(-80, Math.min(80, savedView[0])), wrapLng(savedView[1])], Math.max(2, savedView[2] || 3));
+const layers = {
+  sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { noWrap: true, bounds: WORLD, maxZoom: 20, maxNativeZoom: 19, attribution: 'Imagery &copy; Esri' }),
+  street: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { noWrap: true, bounds: WORLD, maxZoom: 20, maxNativeZoom: 19, attribution: '&copy; Esri' }),
+  osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { noWrap: true, bounds: WORLD, maxZoom: 20, maxNativeZoom: 19, attribution: '&copy; OpenStreetMap contributors' }),
+};
+// Explain a black map instead of leaving it blank
+let tileOk = 0, tileBad = 0;
+let toastTimer;
+function toast(text, bad) { const t = $('toast'); t.textContent = text; t.style.color = bad ? 'var(--bad)' : 'var(--ink)'; t.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = 'none', 5000); }
+function mapMsg(html) { const m = $('mapMsg'); m.innerHTML = html; m.style.display = html ? 'block' : 'none'; }
+Object.values(layers).forEach(l => {
+  l.on('tileload', () => { tileOk++; mapMsg(''); });
+  l.on('tileerror', () => {
+    if (++tileBad === 4 && !tileOk) {
+      mapMsg('<b>Map images are not loading.</b><br>Open this file directly in Chrome or Edge (not in a preview window) and check you are online. Try the <i>Streets</i> layer too.<br><span class="hint">Waypoints, telemetry and the simulator still work without the map images.</span>');
+      log('Map tiles failed to load: offline, or opened inside a preview that blocks outside websites.', 'err');
+    }
+  });
+});
+let curLayer = layers[store.get('layer', 'sat')] || layers.sat; curLayer.addTo(map); $('layerSel').value = store.get('layer', 'sat');
+$('layerSel').onchange = e => { map.removeLayer(curLayer); curLayer = layers[e.target.value]; curLayer.addTo(map); store.set('layer', e.target.value); };
+map.on('moveend', () => { const c = map.getCenter(); store.set('view', [c.lat, wrapLng(c.lng), map.getZoom()]); });
+
+const boatSvg = `<svg width="34" height="34" viewBox="-17 -17 34 34"><path d="M0,-15 C6,-8 7,0 6,13 L-6,13 C-7,0 -6,-8 0,-15Z" fill="#ff8a1f" stroke="#fff" stroke-width="2"/><circle r="3" cy="2" fill="#fff"/></svg>`;
+const boatMarker = L.marker([0, 0], { icon: L.divIcon({ className: 'boaticon', html: boatSvg, iconSize: [34, 34], iconAnchor: [17, 17] }), interactive: false, zIndexOffset: 1000 });
+const trail = L.polyline([], { color: '#ffd166', weight: 2, opacity: .85 }).addTo(map);
+const missionLine = L.polyline([], { color: '#ff8a1f', weight: 3, dashArray: '8 6' }).addTo(map);
+const targetLine = L.polyline([], { color: '#e94cff', weight: 2 }).addTo(map);
+let routePts = [], routeAt = 0;
+const holdCircle = L.circle([0, 0], { radius: 10, color: '#2ecc71', weight: 2, dashArray: '5 5', fillOpacity: .08, interactive: false });
+let holdPt = null;
+let homeDragging = false, pendingHome = null, boatHome = null;   // boatHome = what the boat last reported
+let homeMarker = null, wpMarkers = [], follow = false, adding = false;
+
+function drawHome() {
+  if (!home) return;
+  if (!homeMarker) {
+    homeMarker = L.marker([home.lat, home.lon], { draggable: true, zIndexOffset: 500, title: 'Home: drag to move it',
+      icon: L.divIcon({ className: '', html: '<div class="homeicon">H</div>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(map);
+    homeMarker.on('dragstart', () => { homeDragging = true; });
+    homeMarker.on('drag', e => { home = { lat: e.latlng.lat, lon: e.latlng.lng }; drawMissionLine(); });
+    homeMarker.on('dragend', e => moveHome(e.target.getLatLng()));
+  } else homeMarker.setLatLng([home.lat, home.lon]);
+  homeMarker.setOpacity(pendingHome ? 0.55 : 1);
+}
+$('btnAdd').onclick = () => { if (drawing) cancelZone(); adding = !adding; $('btnAdd').classList.toggle('on', adding); $('mapwrap').classList.toggle('adding', adding); };
+$('btnFollow').onclick = () => { follow = !follow; $('btnFollow').classList.toggle('on', follow); if (follow && T.have) map.panTo([T.lat, T.lon]); };
+$('btnCenter').onclick = () => { if (T.have && T.fix) map.setView([T.lat, T.lon], Math.max(map.getZoom(), 17)); };
+$('btnClearTrail').onclick = () => trail.setLatLngs([]);
+// Drop the home marker anywhere: the boat's home (where RTL goes) moves there
+async function moveHome(ll) {
+  home = { lat: ll.lat, lon: wrapLng(ll.lng) }; homeDragging = false;
+  if (!link.kind || !link.everHeard) {
+    // Not talking to the boat: keep the new home on the map and send it when the boat connects
+    pendingHome = { ...home }; drawHome(); drawMissionLine();
+    toast('Home placed. It will be sent to the boat when it connects.');
+    log('Home placed on the map; waiting for the boat to connect to send it', 'warn');
+    return;
+  }
+  pendingHome = { ...home }; drawHome(); drawMissionLine();
+  await sendPendingHome();
+}
+async function sendPendingHome() {
+  if (!pendingHome) return;
+  const want = pendingHome;
+  try {
+    const r = await sendAwait(`SETHOME,${want.lat.toFixed(7)},${want.lon.toFixed(7)}`, 'SETHOME');
+    const p = r.split(',');
+    if (pendingHome === want) {
+      pendingHome = null;
+      home = (p.length >= 3) ? { lat: +p[1], lon: +p[2] } : want; boatHome = home;
+      toast('Home moved. RTL will return here.');
+      log(`Home moved to ${home.lat.toFixed(6)}, ${home.lon.toFixed(6)}. RTL will return here.`, 'ok');
+    }
+  } catch (e) {
+    if (pendingHome !== want) return;   // dragged again meanwhile
+    pendingHome = null; if (boatHome) home = boatHome;
+    const why = /no reply/i.test(e.message) ? 'the boat did not answer' : e.message.replace(/^SETHOME,?/, '');
+    toast(`Home not moved: ${why}. The H shows the boat's home again.`, true);
+    log('Could not move home: ' + why + ' (if this is the real boat, make sure it has the latest firmware)', 'err');
+  }
+  drawHome(); drawMissionLine();
+}
+map.on('click', e => { if (drawing) { addZonePoint(e.latlng); return; } if (!adding) return; mission.push({ lat: e.latlng.lat, lon: wrapLng(e.latlng.lng), thr: clampThr($('defThr').value) }); missionChanged(); });
+
+// ======================= no-go zone planner (same rules as the firmware's nav_zones.h) =======================
+const MAX_ZONES = 10, MAX_ZV = 20;
+class NavZones {
+  constructor() { this.zones = []; this.margin = 10; this.nodes = []; this.vis = null; }
+  toLocal(lat, lon) { return [(lon - this.lon0) * this.kx, (lat - this.lat0) * this.ky]; }
+  toGeo(x, y) { return [this.lat0 + y / this.ky, this.lon0 + x / this.kx]; }
+  static cross(ax, ay, bx, by) { return ax * by - ay * bx; }
+  static o3(ax, ay, bx, by, cx, cy) { return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); }
+  static onSeg(ax, ay, bx, by, x, y) { return Math.min(ax, bx) - 1e-3 <= x && x <= Math.max(ax, bx) + 1e-3 && Math.min(ay, by) - 1e-3 <= y && y <= Math.max(ay, by) + 1e-3; }
+  static segX(ax, ay, bx, by, cx, cy, dx, dy) {
+    const o = NavZones.o3, d1 = o(cx, cy, dx, dy, ax, ay), d2 = o(cx, cy, dx, dy, bx, by), d3 = o(ax, ay, bx, by, cx, cy), d4 = o(ax, ay, bx, by, dx, dy);
+    if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return true;
+    const e = 1e-4, s = NavZones.onSeg;
+    return (Math.abs(d1) < e && s(cx, cy, dx, dy, ax, ay)) || (Math.abs(d2) < e && s(cx, cy, dx, dy, bx, by)) ||
+           (Math.abs(d3) < e && s(ax, ay, bx, by, cx, cy)) || (Math.abs(d4) < e && s(ax, ay, bx, by, dx, dy));
+  }
+  static dPtSeg(x, y, ax, ay, bx, by) {
+    const vx = bx - ax, vy = by - ay, L = vx * vx + vy * vy;
+    let t = L > 0 ? ((x - ax) * vx + (y - ay) * vy) / L : 0; t = Math.max(0, Math.min(1, t));
+    return Math.hypot(ax + t * vx - x, ay + t * vy - y);
+  }
+  static dSegSeg(ax, ay, bx, by, cx, cy, dx, dy) {
+    if (NavZones.segX(ax, ay, bx, by, cx, cy, dx, dy)) return 0;
+    const d = NavZones.dPtSeg;
+    return Math.min(d(ax, ay, cx, cy, dx, dy), d(bx, by, cx, cy, dx, dy), d(cx, cy, ax, ay, bx, by), d(dx, dy, ax, ay, bx, by));
+  }
+  inside(k, x, y) {
+    const P = this.P[k]; let inn = false;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++)
+      if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) inn = !inn;
+    return inn;
+  }
+  distZone(k, x, y) {
+    if (this.inside(k, x, y)) return 0;
+    const P = this.P[k]; let m = 1e9;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) m = Math.min(m, NavZones.dPtSeg(x, y, P[j][0], P[j][1], P[i][0], P[i][1]));
+    return m;
+  }
+  exitPoint(k, x, y) {
+    const P = this.P[k], s = this.orient[k]; let best = 1e9, ex = x, ey = y;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+      const [ax, ay] = P[j], vx = P[i][0] - ax, vy = P[i][1] - ay, L = vx * vx + vy * vy; if (L <= 0) continue;
+      const t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / L)), qx = ax + t * vx, qy = ay + t * vy, d = Math.hypot(qx - x, qy - y);
+      if (d < best) { const l = Math.sqrt(L); best = d; ex = qx + s * vy / l * this.margin * 1.2; ey = qy - s * vx / l * this.margin * 1.2; }
+    }
+    return [ex, ey];
+  }
+  // same rule as the firmware's goalExit(): nearest-to-target edge points, ties go to the boat's side
+  goalExit(k, gx, gy, sx, sy) {
+    const P = this.P[k], s = this.orient[k], c = [];
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+      const [ax, ay] = P[j], vx = P[i][0] - ax, vy = P[i][1] - ay, L = vx * vx + vy * vy; if (L <= 0) continue;
+      const t = Math.max(0, Math.min(1, ((gx - ax) * vx + (gy - ay) * vy) / L)), l = Math.sqrt(L), qx = ax + t * vx, qy = ay + t * vy;
+      const x = qx + s * vy / l * this.margin * 1.2, y = qy - s * vx / l * this.margin * 1.2;
+      if (this.P.some((_, m) => this.inside(m, x, y))) continue;
+      c.push({ x, y, d: Math.hypot(qx - gx, qy - gy) });
+    }
+    if (!c.length) return this.exitPoint(k, gx, gy);
+    const best = Math.min(...c.map(p => p.d));
+    const pick = c.filter(p => p.d <= best + this.margin).reduce((a, b) => Math.hypot(b.x - sx, b.y - sy) < Math.hypot(a.x - sx, a.y - sy) ? b : a);
+    return [pick.x, pick.y];
+  }
+  blocked(ax, ay, bx, by, relax, ignore, margin = this.margin) {
+    const sx0 = Math.min(ax, bx) - margin, sx1 = Math.max(ax, bx) + margin, sy0 = Math.min(ay, by) - margin, sy1 = Math.max(ay, by) + margin;
+    for (let k = 0; k < this.P.length; k++) {
+      if (ignore >> k & 1) continue;
+      const b = this.bb[k]; if (sx1 < b[0] || sx0 > b[2] || sy1 < b[1] || sy0 > b[3]) continue;
+      const strict = !(relax >> k & 1), P = this.P[k];
+      for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+        if (NavZones.segX(ax, ay, bx, by, P[j][0], P[j][1], P[i][0], P[i][1])) return true;
+        if (strict && NavZones.dSegSeg(ax, ay, bx, by, P[j][0], P[j][1], P[i][0], P[i][1]) < margin * 0.9) return true;
+      }
+      if (this.inside(k, (ax + bx) / 2, (ay + by) / 2)) return true;
+    }
+    return false;
+  }
+  // zones: [[{lat,lon},...], ...]
+  prepare(zones, margin) {
+    this.zones = zones; this.margin = Math.max(2, +margin || 10); this.nodes = [];
+    if (!zones.length) return;
+    // corners are stored on the boat at 1e-7 degrees; round the same way so both plan identically
+    const q = v => Math.round(v * 1e7) / 1e7;
+    this.lat0 = q(zones[0][0].lat); this.lon0 = q(zones[0][0].lon); this.ky = 111320; this.kx = 111320 * Math.cos(this.lat0 * Math.PI / 180);
+    this.P = zones.map(z => z.map(p => this.toLocal(q(p.lat), q(p.lon))));
+    this.bb = this.P.map(P => [Math.min(...P.map(p => p[0])), Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[0])), Math.max(...P.map(p => p[1]))]);
+    this.orient = this.P.map(P => { let a = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) a += NavZones.cross(P[j][0], P[j][1], P[i][0], P[i][1]); return a >= 0 ? 1 : -1; });
+    this.P.forEach((P, k) => {
+      const n = P.length, s = this.orient[k];
+      for (let i = 0; i < n; i++) {
+        const a = P[(i + n - 1) % n], v = P[i], c = P[(i + 1) % n];
+        const e1x = v[0] - a[0], e1y = v[1] - a[1], e2x = c[0] - v[0], e2y = c[1] - v[1];
+        if (NavZones.cross(e1x, e1y, e2x, e2y) * s <= 1e-6) continue;
+        const l1 = Math.hypot(e1x, e1y), l2 = Math.hypot(e2x, e2y); if (l1 < 0.01 || l2 < 0.01) continue;
+        const n1x = s * e1y / l1, n1y = -s * e1x / l1, n2x = s * e2y / l2, n2y = -s * e2x / l2;
+        let bx = n1x + n2x, by = n1y + n2y; const bl = Math.hypot(bx, by); if (bl < 1e-4) continue; bx /= bl; by /= bl;
+        const d = this.margin * 1.3 / Math.max(0.35, bx * n1x + by * n1y), x = v[0] + bx * d, y = v[1] + by * d;
+        if (this.P.every((_, m) => this.distZone(m, x, y) >= this.margin * 0.95) && this.nodes.length < MAX_ZONES * MAX_ZV) this.nodes.push([x, y]);
+      }
+    });
+    const N = this.nodes.length; this.vis = new Uint8Array(N * N);
+    for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++)
+      if (!this.blocked(...this.nodes[i], ...this.nodes[j], 0, 0)) this.vis[i * N + j] = this.vis[j * N + i] = 1;
+  }
+  // returns { ok, detour, escaping, goalMoved, goal:{lat,lon}, pts:[{lat,lon}...] }
+  plan(sLat, sLon, gLat, gLon) {
+    const r = { ok: true, detour: false, escaping: false, goalMoved: false, goal: { lat: gLat, lon: gLon }, pts: [{ lat: gLat, lon: gLon }] };
+    if (!this.zones.length) return r;
+    let [sx, sy] = this.toLocal(sLat, sLon), [gx, gy] = this.toLocal(gLat, gLon);
+    const geo = (x, y) => { const [la, lo] = this.toGeo(x, y); return { lat: la, lon: lo }; };
+    for (let k = 0; k < this.P.length; k++) if (this.inside(k, gx, gy)) {
+      [gx, gy] = this.goalExit(k, gx, gy, sx, sy); r.goalMoved = true; r.goal = geo(gx, gy); r.pts = [r.goal]; break;
+    }
+    for (let k = 0; k < this.P.length; k++) if (this.inside(k, sx, sy)) {
+      const [ex, ey] = this.exitPoint(k, sx, sy); r.escaping = r.detour = true; r.pts = [geo(ex, ey), r.goal]; return r;
+    }
+    let relaxS = 0, relaxG = 0;
+    this.P.forEach((_, k) => { if (this.distZone(k, sx, sy) < this.margin) relaxS |= 1 << k; if (this.distZone(k, gx, gy) < this.margin) relaxG |= 1 << k; });
+    if (!this.blocked(sx, sy, gx, gy, relaxS | relaxG, 0)) return r;
+    const nodes = this.nodes, M = nodes.length, N = M + 2;
+    const visS = nodes.map(p => !this.blocked(sx, sy, p[0], p[1], relaxS, 0)), visG = nodes.map(p => !this.blocked(p[0], p[1], gx, gy, relaxG, 0));
+    const dist = new Array(N).fill(1e30), prev = new Array(N).fill(-1), done = new Array(N).fill(false), xy = i => i === 0 ? [sx, sy] : i === 1 ? [gx, gy] : nodes[i - 2];
+    dist[0] = 0;
+    for (;;) {
+      let u = -1, bd = 1e29; for (let i = 0; i < N; i++) if (!done[i] && dist[i] < bd) { bd = dist[i]; u = i; }
+      if (u < 0 || u === 1) break; done[u] = true; const [ux, uy] = xy(u);
+      for (let v = 1; v < N; v++) {
+        if (done[v] || v === u) continue;
+        const see = v === 1 ? (u === 0 ? false : visG[u - 2]) : u === 0 ? visS[v - 2] : !!this.vis[(u - 2) * M + (v - 2)];
+        if (!see) continue; const [vx, vy] = xy(v), d = bd + Math.hypot(vx - ux, vy - uy);
+        if (d < dist[v]) { dist[v] = d; prev[v] = u; }
+      }
+    }
+    if (prev[1] < 0) { r.ok = false; return r; }
+    const chain = []; for (let v = 1; v > 0; v = prev[v]) chain.unshift(v);
+    r.detour = true; r.pts = chain.slice(0, 6).map(v => v === 1 ? r.goal : geo(...nodes[v - 2]));
+    if (r.pts.length > 1) { const [fx, fy] = this.toLocal(r.pts[0].lat, r.pts[0].lon); if (Math.hypot(fx - sx, fy - sy) < Math.max(3, this.margin * 0.3)) r.pts.shift(); }
+    return r;
+  }
+  // warnings for the planner: straight line through a zone / point inside a zone
+  crosses(a, b) { if (!this.zones.length) return false; const [ax, ay] = this.toLocal(a.lat, a.lon), [bx, by] = this.toLocal(b.lat, b.lon); return this.blocked(ax, ay, bx, by, 0xffff, 0, 0); }
+  insideAny(p) { if (!this.zones.length) return -1; const [x, y] = this.toLocal(p.lat, p.lon); return this.P.findIndex((_, k) => this.inside(k, x, y)); }
+}
+// ======================= no-go zones: drawing, editing, warnings =======================
+let zones = store.get('zones', []).map(z => z.map(p => ({ lat: +p.lat, lon: wrapLng(p.lon) }))), boatZones = null, zdl = null, drawing = null;
+const zoneNav = new NavZones();
+const zoneLayer = L.layerGroup().addTo(map);
+const drawLine = L.polyline([], { color: '#ff4d4d', weight: 2, dashArray: '5 5', interactive: false }).addTo(map);
+let drawMarkers = [];
+const zoneMargin = () => Math.max(2, +$('zoneMar').value || 10);
+function zonesChanged() {
+  store.set('zones', zones);
+  zoneNav.prepare(zones, zoneMargin());
+  renderZones(); drawMissionLine(); updateMissionState();
+}
+function renderZones() {
+  zoneLayer.clearLayers();
+  zones.forEach((z, k) => {
+    const poly = L.polygon(z.map(p => [p.lat, p.lon]), { color: '#ff4d4d', weight: 2, fillColor: '#ff4d4d', fillOpacity: .22 }).addTo(zoneLayer);
+    poly.on('contextmenu', e => askConfirm(e, `Delete no-go zone ${k + 1}?`, () => { zones.splice(k, 1); zonesChanged(); toast(`No-go zone deleted. ${zones.length} left.`); }));
+    z.forEach((p, i) => {
+      const m = L.marker([p.lat, p.lon], { draggable: true, title: `Zone ${k + 1}, corner ${i + 1}. Drag to move, right-click to delete`,
+        icon: L.divIcon({ className: '', html: '<div class="zv"></div>', iconSize: [10, 10], iconAnchor: [5, 5] }) }).addTo(zoneLayer);
+      m.on('drag', e => { p.lat = e.latlng.lat; p.lon = wrapLng(e.latlng.lng); poly.setLatLngs(z.map(q => [q.lat, q.lon])); });
+      m.on('dragend', () => { if (selfCrossing(z)) toast('Zone edges cross each other. Move the corner back or redraw the zone.', true); zonesChanged(); });
+      m.on('contextmenu', e => { if (z.length > 3) { z.splice(i, 1); zonesChanged(); }
+        else askConfirm(e, `Zone ${k + 1} only has 3 corners, so removing one deletes the whole zone. Delete it?`, () => { zones.splice(k, 1); zonesChanged(); toast(`No-go zone deleted. ${zones.length} left.`); }); });
+    });
+  });
+  $('zoneRow').style.display = zones.length ? 'flex' : 'none';
+  $('zoneInfo').textContent = `${zones.length} no-go zone${zones.length === 1 ? '' : 's'}`;
+}
+// Small "are you sure?" box next to where you right-clicked (or pressed and held)
+let confirmYes = null;
+function askConfirm(e, text, onYes) {
+  if (e && e.originalEvent) { e.originalEvent.preventDefault?.(); L.DomEvent?.stopPropagation?.(e); }
+  const box = $('confirmBox'), wrap = $('mapwrap');
+  $('confirmText').textContent = text; confirmYes = onYes; box.style.display = 'block';
+  const cp = e && e.containerPoint ? e.containerPoint : { x: wrap.clientWidth / 2, y: wrap.clientHeight / 2 };
+  box.style.left = `${Math.max(8, Math.min(cp.x + 10, wrap.clientWidth - box.offsetWidth - 8))}px`;
+  box.style.top = `${Math.max(8, Math.min(cp.y + 10, wrap.clientHeight - box.offsetHeight - 8))}px`;
+  $('confirmNo').focus();
+}
+function closeConfirm() { $('confirmBox').style.display = 'none'; confirmYes = null; }
+$('confirmYes').onclick = () => { const f = confirmYes; closeConfirm(); if (f) f(); };
+$('confirmNo').onclick = closeConfirm;
+addEventListener('keydown', e => { if (e.key === 'Escape' && confirmYes) closeConfirm(); });
+map.on('click movestart zoomstart', closeConfirm);
+function selfCrossing(zz) {
+  const n = zz.length, k = 111320 * Math.cos(zz[0].lat * D2R);   // work in metres (the tolerances are in metres)
+  const z = zz.map(p => ({ lon: (p.lon - zz[0].lon) * k, lat: (p.lat - zz[0].lat) * 111320 }));
+  for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) {
+    if (i === 0 && j === n - 1) continue;
+    const a = z[i], b = z[(i + 1) % n], c = z[j], d = z[(j + 1) % n];
+    if (NavZones.segX(a.lon, a.lat, b.lon, b.lat, c.lon, c.lat, d.lon, d.lat)) return true;
+  }
+  return false;
+}
+function setDrawUi() {
+  const b = $('btnZone');
+  b.classList.toggle('on', !!drawing);
+  b.textContent = drawing ? (drawing.length >= 3 ? `Finish zone (${drawing.length} corners)` : `Click corners… (${drawing.length})`) : 'Draw no-go zone';
+  $('mapwrap').classList.toggle('adding', !!drawing || adding);
+  drawLine.setLatLngs(drawing ? drawing.map(p => [p.lat, p.lon]) : []);
+  drawMarkers.forEach(m => map.removeLayer(m)); drawMarkers = [];
+  (drawing || []).forEach((p, i) => {
+    const m = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', html: `<div class="zv${i ? '' : ' first'}"></div>`, iconSize: [14, 14], iconAnchor: [7, 7] }), title: i ? '' : 'Click to finish the zone' }).addTo(map);
+    if (!i) m.on('click', finishZone);
+    drawMarkers.push(m);
+  });
+}
+function addZonePoint(ll) {
+  drawing.push({ lat: ll.lat, lon: wrapLng(ll.lng) });
+  if (drawing.length >= MAX_ZV) { toast(`A zone can have ${MAX_ZV} corners at most.`); finishZone(); return; }
+  setDrawUi();
+}
+function finishZone() {
+  if (!drawing) return;
+  if (drawing.length < 3) { toast('A zone needs at least 3 corners.', true); return; }
+  if (selfCrossing(drawing)) { toast('The zone’s edges cross each other. Click its corners in order around the area.', true); cancelZone(); return; }
+  zones.push(drawing); drawing = null; setDrawUi(); zonesChanged();
+  toast(`No-go zone ${zones.length} added. Upload the mission to send it to the boat.`);
+}
+function cancelZone() { drawing = null; setDrawUi(); }
+$('btnZone').onclick = () => {
+  if (drawing) return drawing.length >= 3 ? finishZone() : cancelZone();
+  if (zones.length >= MAX_ZONES) return toast(`The boat holds ${MAX_ZONES} no-go zones at most.`, true);
+  if (adding) $('btnAdd').click();
+  drawing = []; setDrawUi();
+  toast('Click around the area to avoid. Click the first corner (or this button) to finish. Esc cancels.');
+};
+addEventListener('keydown', e => { if (!drawing) return; if (e.key === 'Escape') cancelZone(); if (e.key === 'Enter') finishZone(); });
+{ const b = $('btnClearZones'); b.onclick = () => {
+  if (b.dataset.sure) { zones = []; zonesChanged(); delete b.dataset.sure; b.textContent = 'Clear zones'; log('No-go zones cleared from the map. Upload to clear them on the boat.', 'warn'); }
+  else { b.dataset.sure = 1; b.textContent = 'Click again'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Clear zones'; }, 2500); } }; }
+function zoneWarnings() {
+  const out = [];
+  if (zones.length) {
+    mission.forEach((w, i) => { if (zoneNav.insideAny(w) >= 0) out.push(`WP ${i + 1} is inside a no-go zone. The boat will go to the closest safe point instead.`); });
+    if (home && zoneNav.insideAny(home) >= 0) out.push('Home is inside a no-go zone. Returning boats will hold at the closest safe point.');
+    const legs = []; if (home && mission.length) legs.push([home, mission[0], 'Home → WP1']);
+    for (let i = 1; i < mission.length; i++) legs.push([mission[i - 1], mission[i], `WP${i} → WP${i + 1}`]);
+    const crossing = legs.filter(([a, b]) => zoneNav.crosses(a, b)).map(l => l[2]);
+    if (crossing.length) out.push(`${crossing.join(', ')} cross${crossing.length === 1 ? 'es' : ''} a no-go zone. The boat will steer around it.`);
+  }
+  $('zoneWarn').textContent = out.join('\n');
+}
+function finishZoneDownload() {
+  if (!zdl) return; const z = zdl.z.filter(Boolean); zdl = null;
+  boatZones = z;
+  if (z.length) { zones = z.map(zz => zz.map(p => ({ ...p }))); log(`Read ${z.length} no-go zone${z.length > 1 ? 's' : ''} from boat`, 'ok'); }
+  zonesChanged();
+}
+$('msettings').addEventListener('input', e => { if (e.target.id === 'zoneMar') { zoneNav.prepare(zones, zoneMargin()); drawMissionLine(); } });
+
+// ======================= mission =======================
+let mission = store.get('mission', []).map(w => ({ ...w, lon: wrapLng(w.lon) })), boatMission = null, boatWpCount = null;
+const clampThr = v => Math.max(0, Math.min(100, Math.round(+v || 0)));
+const missionKey = m => JSON.stringify((m || []).map(w => [(+w.lat).toFixed(7), (+w.lon).toFixed(7), +w.thr]));
+const zoneKey = zs => JSON.stringify((zs || []).map(z => z.map(p => [(+p.lat).toFixed(7), (+p.lon).toFixed(7)])));
+const zonesMatchBoat = () => boatZones != null ? zoneKey(zones) === zoneKey(boatZones) : !zones.length;
+const mapMatchesBoat = () => boatMission != null && missionKey(mission) === missionKey(boatMission) && zonesMatchBoat();
+
+// Mission settings: boat parameter, form field, how to clean the value
+const MSET = [['END_ACT', 'endSel', v => +v], ['GCS_FS', 'fsSel', v => +v], ['GCS_FS_T', 'fsT', v => Math.max(2, +v || 10)],
+  ['RTL_THR', 'rtlThr', clampThr], ['WP_RAD', 'wpRad', v => Math.max(1, +v || 5)],
+  ['HOLD_RAD', 'holdRad', v => Math.max(0, +v || 0)], ['HOLD_THR', 'holdThr', clampThr], ['PWR_FS', 'pwrSel', v => Math.round(+v)],
+  ['ZONE_MAR', 'zoneMar', v => Math.max(2, Math.min(50, +v || 10))], ['RTL_PATH', 'rtlPath', v => Math.round(+v)]];
+const formSettings = () => Object.fromEntries(MSET.map(([p, id, f]) => [p, f($(id).value)]));
+const settingsKey = s => MSET.map(([p]) => s[p] == null ? 'x' : (+s[p]).toFixed(2)).join('|');
+function applySettingsToForm(s) {
+  for (const [p, id] of MSET) if (s[p] != null) $(id).value = $(id).tagName === 'SELECT' ? String(Math.round(+s[p])) : s[p];
+}
+applySettingsToForm(store.get('msettings', {}));
+$('msettings').addEventListener('input', () => { store.set('msettings', formSettings()); updateMissionState(); });
+$('msettings').addEventListener('change', () => { store.set('msettings', formSettings()); updateMissionState(); });
+
+function missionChanged() { store.set('mission', mission); renderMission(); }
+function renderMission() {
+  wpMarkers.forEach(m => map.removeLayer(m)); wpMarkers = [];
+  const curIdx = (T.mode === 'AUTO') ? T.wpIdx : -1;
+  mission.forEach((w, i) => {
+    const m = L.marker([w.lat, w.lon], { draggable: true, icon: L.divIcon({ className: '', html: `<div class="wpicon${i === curIdx ? ' cur' : ''}">${i + 1}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(map);
+    m.on('drag', e => { w.lat = e.latlng.lat; w.lon = wrapLng(e.latlng.lng); drawMissionLine(); });
+    m.on('dragend', missionChanged);
+    m.on('contextmenu', () => { mission.splice(i, 1); missionChanged(); });
+    wpMarkers.push(m);
+  });
+  $('wpBody').innerHTML = mission.map((w, i) => `<tr class="${i === curIdx ? 'cur' : ''}"><td>${i + 1}</td><td>${w.lat.toFixed(6)}</td><td>${w.lon.toFixed(6)}</td>
+    <td><input type="number" min="0" max="100" value="${w.thr}" data-i="${i}" style="width:58px"></td>
+    <td><button data-del="${i}" title="Delete">✕</button></td></tr>`).join('') || '<tr><td colspan="5" class="hint">No waypoints yet.</td></tr>';
+  $('jumpSel').innerHTML = mission.map((w, i) => `<option value="${i}">${i + 1}</option>`).join('');
+  drawMissionLine(); updateMissionState();
+}
+$('wpBody').addEventListener('change', e => { const i = e.target.dataset.i; if (i != null) { mission[i].thr = clampThr(e.target.value); missionChanged(); } });
+$('wpBody').addEventListener('click', e => { const i = e.target.dataset.del; if (i != null) { mission.splice(+i, 1); missionChanged(); } });
+function drawMissionLine() {
+  const pts = mission.map(w => [w.lat, w.lon]);
+  missionLine.setLatLngs(home && pts.length ? [[home.lat, home.lon], ...pts] : pts);
+  let len = 0; for (let i = 1; i < mission.length; i++) len += distM(mission[i - 1].lat, mission[i - 1].lon, mission[i].lat, mission[i].lon);
+  $('routeLen').textContent = mission.length ? `${mission.length} waypoints · route length ${fmtDist(len)} (WP1 → WP${mission.length})` : '';
+  zoneWarnings();
+}
+function updateMissionState() {
+  const el = $('missionState');
+  const settingsOk = settingsKey(formSettings()) === settingsKey(params);
+  if (!mission.length && !boatMission?.length && !zones.length && !boatZones?.length) { el.textContent = 'No mission'; el.className = 'badge'; }
+  else if (mapMatchesBoat() && settingsOk) { el.textContent = 'On boat ✓'; el.className = 'badge ok'; }
+  else if (mapMatchesBoat()) { el.textContent = 'Settings not uploaded'; el.className = 'badge warn'; }
+  else { el.textContent = 'Not uploaded'; el.className = 'badge warn'; }
+  $('boatMission').textContent = boatWpCount != null ? `boat has ${boatWpCount} WP${boatZones?.length ? `, ${boatZones.length} zone${boatZones.length > 1 ? 's' : ''}` : ''}` : '';
+}
+$('btnThrAll').onclick = () => { const t = clampThr($('defThr').value); mission.forEach(w => w.thr = t); missionChanged(); };
+// Clearing needs a second click within 2.5 s, so one stray click can't wipe a mission
+function clearButton(id, label) {
+  const b = $(id);
+  b.onclick = () => {
+    if (!mission.length) return log('No waypoints to clear');
+    if (b.dataset.sure) {
+      const n = mission.length; mission = []; missionChanged(); delete b.dataset.sure; b.textContent = label;
+      log(`Cleared ${n} waypoints from the map.` + (boatMission?.length ? ' The boat keeps its stored mission until you upload.' : ''), 'warn');
+    } else { b.dataset.sure = 1; b.textContent = 'Click again to clear'; setTimeout(() => { delete b.dataset.sure; b.textContent = label; }, 2500); }
+  };
+}
+clearButton('btnClearWp', 'Clear'); clearButton('btnClearAll', 'Clear all waypoints');
+$('defThr').onchange = e => store.set('defThr', clampThr(e.target.value)); $('defThr').value = store.get('defThr', 50);
+
+// One upload sends the waypoints AND the mission settings (end action, failsafe, hold, radii)
+async function uploadMission() {
+  if (!link.kind) { log('Not connected', 'err'); return; }
+  const btn = $('btnUpload'); btn.disabled = true;
+  const wps = mission.map(w => ({ ...w })), settings = formSettings();   // snapshot before any reply touches the form
+  try {
+    {
+      await sendAwait('WPCLR', 'WPCLR');
+      for (let i = 0; i < wps.length; i++) {
+        const w = wps[i]; btn.textContent = `Waypoint ${i + 1}/${wps.length}…`;
+        await sendAwait(`WP,${i},${w.lat.toFixed(7)},${w.lon.toFixed(7)},${w.thr}`, `WP,${i}`);
+      }
+      await sendAwait(`WPEND,${wps.length}`, 'WPEND');
+      boatMission = wps; boatWpCount = wps.length;
+    }
+    {   // no-go zones: ZCLR, ZN (corner count), ZV (4 corners per line), ZEND
+      const zs = zones.map(z => z.map(p => ({ ...p })));
+      await sendAwait('ZCLR', 'ZCLR');
+      for (let k = 0; k < zs.length; k++) {
+        btn.textContent = `No-go zone ${k + 1}/${zs.length}…`;
+        await sendAwait(`ZN,${k},${zs[k].length}`, `ZN,${k}`);
+        for (let v = 0; v < zs[k].length; v += 4)
+          await sendAwait(`ZV,${k},${v},` + zs[k].slice(v, v + 4).map(p => `${p.lat.toFixed(7)},${p.lon.toFixed(7)}`).join(','), `ZV,${k},${v}`);
+      }
+      await sendAwait(`ZEND,${zs.length}`, 'ZEND');
+      boatZones = zs;
+    }
+    btn.textContent = 'Settings…';
+    for (const [p] of MSET) await setParam(p, settings[p]);
+    log((wps.length ? `Mission uploaded and saved on boat: ${wps.length} waypoints` : 'Boat mission cleared (0 waypoints)') + (zones.length ? `, ${zones.length} no-go zone${zones.length > 1 ? 's' : ''}` : '') + ' + settings', 'ok');
+  } catch (e) { log('Upload failed: ' + e.message, 'err'); }
+  btn.disabled = false; btn.textContent = 'Upload mission to boat'; updateMissionState();
+}
+function finishDownload() {
+  if (!dl) return; const wps = dl.wps.filter(Boolean); dl = null;
+  boatWpCount = wps.length; boatMission = wps;
+  if (wps.length) { mission = wps.map(w => ({ ...w })); missionChanged(); log(`Read ${wps.length} waypoints from boat`, 'ok'); }
+  else { log('Boat has no mission stored'); updateMissionState(); }
+}
+$('btnUpload').onclick = uploadMission;
+$('btnDownload').onclick = () => { if (!link.kind) return log('Not connected', 'err'); send('WPREQ'); send('ZREQ'); send('PREQ'); };
+$('btnJump').onclick = () => sendAwait(`WPSET,${$('jumpSel').value}`, 'WPSET').then(() => log(`Jumping to WP ${+$('jumpSel').value + 1}`, 'ok')).catch(e => log(e.message, 'err'));
+$('btnSave').onclick = () => {
+  const blob = new Blob([JSON.stringify({ type: 'boat-mission', version: 3, settings: formSettings(), waypoints: mission, zones }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `mission-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$('btnLoad').onclick = () => $('fileIn').click();
+$('fileIn').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text()); const w = (j.waypoints || j).map(p => ({ lat: +p.lat, lon: wrapLng(p.lon), thr: clampThr(p.thr ?? 50) }));
+    if (w.some(p => !isFinite(p.lat) || !isFinite(p.lon))) throw new Error('bad coordinates');
+    if (j.settings) { applySettingsToForm(j.settings); store.set('msettings', formSettings()); }
+    if (Array.isArray(j.zones)) { zones = j.zones.filter(z => Array.isArray(z) && z.length >= 3).slice(0, MAX_ZONES).map(z => z.slice(0, MAX_ZV).map(p => ({ lat: +p.lat, lon: wrapLng(p.lon) }))).filter(z => z.every(p => isFinite(p.lat) && isFinite(p.lon))); zonesChanged(); }
+    mission = w; missionChanged(); if (w.length) map.fitBounds(w.map(p => [p.lat, p.lon]), { padding: [40, 40], maxZoom: 18 });
+    log(`Loaded ${w.length} waypoints${j.settings ? ' and settings' : ''} from ${f.name}`, 'ok');
+  } catch (err) { log('Could not read mission file: ' + err.message, 'err'); }
+  e.target.value = '';
+};
+
+// ======================= settings / params =======================
+const params = {};
+const PDESC = {
+  KP: 'Steering strength (rudder % per degree off course)', KD: 'Steering damping (reduces zig-zag)', WP_RAD: 'Waypoint reached radius (m)',
+  RUD_LEFT: 'Rudder pulse for full LEFT turn (µs). Set on Calibrate', RUD_CTR: 'Rudder pulse for straight (µs)', RUD_RIGHT: 'Rudder pulse for full RIGHT turn (µs)',
+  ESC_MIN: 'ESC full reverse (µs); equal to ESC_NEU = no reverse', ESC_NEU: 'ESC stopped (µs)', ESC_MAX: 'ESC full forward (µs)', THR_MAX: 'Throttle limit %, all modes',
+  RC1_MIN: 'RC steering min (µs)', RC1_TRIM: 'RC steering centre (µs)', RC1_MAX: 'RC steering max (µs)',
+  RC2_MIN: 'RC throttle min (µs)', RC2_TRIM: 'RC throttle stopped (µs)', RC2_MAX: 'RC throttle max (µs)', RC3_MIN: 'RC switch low (µs)', RC3_MAX: 'RC switch high (µs)',
+  RTL_THR: 'Return-to-launch throttle %', END_ACT: 'Mission end: 0 = hold at last WP, 1 = return home and hold',
+  HOLD_RAD: 'HOLD: motor back if pushed further than this (m); 0 = drift', HOLD_THR: 'HOLD: throttle % used to get back',
+  PWR_FS: 'Restart after power loss while running: 0 = stay stopped, 1 = return home, 2 = resume mission',
+  GCS_FS: 'Lost link: 0 = keep going, 1 = return to launch', GCS_FS_T: 'Seconds of silence before lost-link action', RC_OVR: '1 = steering stick takes over from AUTO',
+  DECL: 'Magnetic declination (°, east +)', HDG_OFS: 'Compass mounting offset (°)', HDG_REV: '1 = compass turns the wrong way', BATT_MULT: 'Battery divider ratio',
+};
+function renderParams() {
+  const names = Object.keys(params); if (!names.length) return;
+  $('pBody').innerHTML = names.map(n => `<tr><td title="${esc(PDESC[n] || '')}"><b>${esc(n)}</b><div class="hint">${esc(PDESC[n] || '')}</div></td>
+    <td><input data-p="${esc(n)}" type="number" step="any" value="${params[n]}" style="width:80px"></td><td><button data-set="${esc(n)}">Set</button></td></tr>`).join('');
+}
+$('pBody').addEventListener('click', e => {
+  const n = e.target.dataset.set; if (!n) return;
+  const v = $('pBody').querySelector(`input[data-p="${CSS.escape(n)}"]`).value;
+  setParam(n, v).then(() => log(`${n} = ${v}`, 'ok')).catch(err => log(err.message, 'err'));
+});
+const setParam = (n, v) => sendAwait(`PSET,${n},${+v}`, `PSET,${n}`).then(r => { params[n] = +r.split(',')[2]; renderParams(); syncFsUi(); });
+$('btnPReq').onclick = () => { if (!link.kind) return log('Not connected', 'err'); send('PREQ'); };
+// Boat values win: show what the boat actually has in the mission settings form
+function syncFsUi() { applySettingsToForm(params); store.set('msettings', formSettings()); updateMissionState(); }
+
+// ======================= header buttons =======================
+document.querySelectorAll('.mode').forEach(b => b.onclick = () => {
+  if (!link.kind) return log('Not connected', 'err');
+  if (b.dataset.m === 'AUTO' && mission.length && !mapMatchesBoat()) log('Note: the mission on the map has not been uploaded; the boat runs its stored mission.', 'warn');
+  sendAwait(`MODE,${b.dataset.m}`, 'MODE').then(r => { if (!r.endsWith(b.dataset.m)) log(`Boat stayed in ${r.split(',')[1]} (see boat message)`, 'warn'); }).catch(e => log(e.message, 'err'));
+});
+$('btnArm').onclick = () => {
+  if (!link.kind) return log('Not connected', 'err');
+  sendAwait(`ARM,${T.armed ? 0 : 1}`, 'ARM').catch(e => log(e.message, 'err'));
+};
+$('btnTrip').onclick = () => link.kind && send('RSTTRIP');
+$('btnSetHome').onclick = () => link.kind && sendAwait('SETHOME', 'SETHOME').then(r => { const p = r.split(','); home = { lat: +p[1], lon: +p[2] }; drawHome(); drawMissionLine(); log('Home set to boat position', 'ok'); }).catch(e => log(e.message, 'err'));
+$('btnConnect').onclick = connectSerial;
+$('btnSim').onclick = startSim;
+$('baud').value = store.get('baud', '57600'); $('baud').onchange = e => store.set('baud', e.target.value);
+$('spdUnit').value = store.get('spdUnit', 'km/h'); $('spdUnit').onchange = e => { store.set('spdUnit', e.target.value); onTelemetry(); };
+function switchTab(id) { document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === id)); document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === id)); }
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => switchTab(b.dataset.t));
+
+// ======================= telemetry panel =======================
+const CELLS = [['hdg', 'Heading (yaw)'], ['spd', 'Speed'], ['dwp', 'To next waypoint'], ['dhome', 'From home'], ['total', 'Total travelled'], ['wp', 'Waypoint'],
+  ['pitch', 'Pitch'], ['roll', 'Roll'], ['thr', 'Throttle out'], ['rud', 'Rudder out'], ['gps', 'GPS'], ['batt', 'Battery'], ['pos', 'Position', 1]];
+$('tele').innerHTML = CELLS.map(([id, l, w]) => `<div class="cell${w ? ' wide' : ''}"><div class="l">${l}</div><div class="v" id="v_${id}">—</div></div>`).join('');
+function spdConv(ms) { const u = $('spdUnit').value; return u === 'km/h' ? ms * 3.6 : u === 'knots' ? ms * 1.94384 : u === 'mph' ? ms * 2.23694 : ms; }
+const setV = (id, html) => { $('v_' + id).innerHTML = html; };
+let lastTrail = null, lastMode = null, lastWpIdx = null;
+function onTelemetry() {
+  if (!T.have) return;
+  setV('hdg', T.hdg >= 0 ? `${T.hdg.toFixed(0)}° <small>${T.flags & 1 ? 'compass · ' + CAL_NAMES[Math.max(0, T.cal)].toLowerCase() : 'GPS'}</small>` : '—');
+  updateCalUi();
+  setV('spd', `${spdConv(T.spd).toFixed(1)} <small>${$('spdUnit').value}</small>`);
+  setV('dwp', fmtDist(T.distWp)); setV('dhome', fmtDist(T.distHome)); setV('total', fmtDist(T.total));
+  setV('wp', T.wpCount ? `${Math.min(T.wpIdx + 1, T.wpCount)} <small>/ ${T.wpCount}</small>` : '—');
+  setV('pitch', `${T.pitch.toFixed(1)}°`); setV('roll', `${T.roll.toFixed(1)}°`);
+  setV('thr', `${T.thr.toFixed(0)}%`); setV('rud', `${T.rud.toFixed(0)}%`);
+  setV('gps', T.fix ? `${T.sats} <small>sats · HDOP ${T.hdop.toFixed(1)}</small>` : `<span style="color:var(--bad)">No fix</span> <small>${T.sats} sats</small>`);
+  setV('batt', T.batt > 0.5 ? `${T.batt.toFixed(2)} <small>V</small>` : '—');
+  setV('pos', T.fix ? `${T.lat.toFixed(6)}, ${T.lon.toFixed(6)}` : '—');
+  if (typeof updateChips === 'function') updateChips();
+  document.querySelectorAll('.mode').forEach(b => b.classList.toggle('on', b.dataset.m === T.mode));
+  $('btnArm').textContent = T.armed ? 'DISARM' : 'ARM'; $('btnArm').className = T.armed ? 'danger' : 'go';
+  if (T.wpCount !== boatWpCount) { boatWpCount = T.wpCount; updateMissionState(); }
+  if (T.fix) {
+    if (!map.hasLayer(boatMarker)) { boatMarker.addTo(map); if (!T.lat && !T.lon) {} else if (map.getZoom() < 12) map.setView([T.lat, T.lon], 17); }
+    boatMarker.setLatLng([T.lat, T.lon]);
+    const svg = boatMarker.getElement()?.querySelector('svg'); if (svg) svg.style.transform = `rotate(${(T.hdg >= 0 ? T.hdg : T.cog)}deg)`;
+    if (!lastTrail || distM(lastTrail[0], lastTrail[1], T.lat, T.lon) > 0.7) {
+      lastTrail = [T.lat, T.lon]; trail.addLatLng(lastTrail);
+      const pts = trail.getLatLngs(); if (pts.length > 6000) trail.setLatLngs(pts.slice(-5000));
+    }
+    if (follow) map.panTo([T.lat, T.lon], { animate: false });
+    let tgt = null;
+    if (T.mode === 'AUTO' && mission[T.wpIdx] && mapMatchesBoat()) tgt = mission[T.wpIdx];
+    else if (T.mode === 'RTL' && home) tgt = home;
+    else if (T.mode === 'HOLD' && holdPt) tgt = holdPt;
+    if (T.mode === 'HOLD' && holdPt && holdPt.r > 0) { if (!map.hasLayer(holdCircle) || !holdCircle._shown) { holdCircle.addTo(map); holdCircle._shown = true; } }
+    else if (holdCircle._shown) { map.removeLayer(holdCircle); holdCircle._shown = false; }
+    // the boat's planned route (around no-go zones / retracing) replaces the straight target line
+    if (routePts.length && performance.now() - routeAt < 3000 && T.armed) targetLine.setLatLngs([[T.lat, T.lon], ...routePts]);
+    else targetLine.setLatLngs(tgt ? [[T.lat, T.lon], [tgt.lat, tgt.lon]] : []);
+  }
+  if (T.mode !== lastMode || T.wpIdx !== lastWpIdx) { lastMode = T.mode; lastWpIdx = T.wpIdx; renderMission(); }
+}
+
+// link status + heartbeat (1 Hz). The boat uses the heartbeat to detect a lost link.
+setInterval(() => {
+  if (link.kind) send('HB');
+  const age = (performance.now() - link.lastRx) / 1000;
+  link.rate = link.rxCount; link.rxCount = 0;
+  const dot = $('linkDot'), txt = $('linkTxt'), ban = $('banner');
+  if (!link.kind) { dot.style.background = 'var(--bad)'; txt.textContent = 'Not connected'; ban.style.display = 'none'; return; }
+  const src = link.kind === 'sim' ? 'Simulator' : 'Serial';
+  if (!link.everHeard) { dot.style.background = 'var(--warn)'; txt.textContent = `${src}: waiting for boat…`; ban.style.display = 'none'; return; }
+  if (age < 2) { dot.style.background = 'var(--ok)'; txt.textContent = `${src}: ${link.rate} msg/s`; ban.style.display = 'none'; }
+  else {
+    dot.style.background = age < 5 ? 'var(--warn)' : 'var(--bad)'; txt.textContent = `${src}: no data ${age.toFixed(0)} s`;
+    if (age >= 3) {
+      const fs = params.GCS_FS > 0.5 ? `boat will return to launch after ${params.GCS_FS_T ?? 10} s` : 'boat continues its mission on its own';
+      ban.textContent = `LINK LOST ${age.toFixed(0)} s — ${T.armed ? fs : 'boat is disarmed'}`; ban.style.display = 'block';
+    }
+  }
+}, 1000);
+
+// ======================= HUD =======================
+const hud = $('hud'), ctx = hud.getContext('2d');
+const H = { roll: 0, pitch: 0, hdg: 0 }; // smoothed display values
+function drawHud() {
+  const dpr = window.devicePixelRatio || 1, w = hud.clientWidth, h = hud.clientHeight;
+  if (hud.width !== Math.round(w * dpr) || hud.height !== Math.round(h * dpr)) { hud.width = Math.round(w * dpr); hud.height = Math.round(h * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const k = 0.2; H.roll += (T.roll - H.roll) * k; H.pitch += (T.pitch - H.pitch) * k;
+  const hd = T.hdg >= 0 ? T.hdg : (T.cog || 0); H.hdg = wrap360(H.hdg + wrap180(hd - H.hdg) * k);
+  const cx = w / 2, cy = h / 2 + 14, ppd = h / 55;
+  // horizon
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
+  ctx.translate(cx, cy); ctx.rotate(-H.roll * D2R); ctx.translate(0, H.pitch * ppd);
+  let g = ctx.createLinearGradient(0, -h, 0, 0); g.addColorStop(0, '#1f5fa8'); g.addColorStop(1, '#6fb2ea');
+  ctx.fillStyle = g; ctx.fillRect(-w * 2, -h * 2, w * 4, h * 2);
+  g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0f5e6e'); g.addColorStop(1, '#06222b');
+  ctx.fillStyle = g; ctx.fillRect(-w * 2, 0, w * 4, h * 2);
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-w * 2, 0); ctx.lineTo(w * 2, 0); ctx.stroke();
+  ctx.lineWidth = 1.2; ctx.fillStyle = '#fff'; ctx.font = '11px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  for (let p = -30; p <= 30; p += 5) {
+    if (!p) continue; const y = -p * ppd, len = p % 10 ? 18 : 36;
+    ctx.beginPath(); ctx.moveTo(-len, y); ctx.lineTo(len, y); ctx.stroke();
+    if (!(p % 10)) { ctx.fillText(Math.abs(p), len + 4, y); ctx.textAlign = 'right'; ctx.fillText(Math.abs(p), -len - 4, y); ctx.textAlign = 'left'; }
+  }
+  ctx.restore();
+  // roll scale
+  ctx.save(); ctx.translate(cx, cy); const r = h * 0.36;
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, r, (-90 - 60) * D2R, (-90 + 60) * D2R); ctx.stroke();
+  for (const a of [-60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60]) {
+    const t = (-90 + a) * D2R, l = a % 30 ? 6 : 11;
+    ctx.beginPath(); ctx.moveTo(Math.cos(t) * r, Math.sin(t) * r); ctx.lineTo(Math.cos(t) * (r + l), Math.sin(t) * (r + l)); ctx.stroke();
+  }
+  ctx.rotate(-H.roll * D2R); ctx.fillStyle = '#ffd166';
+  ctx.beginPath(); ctx.moveTo(0, -r + 1); ctx.lineTo(-7, -r + 13); ctx.lineTo(7, -r + 13); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  // boat reference symbol
+  ctx.save(); ctx.translate(cx, cy); ctx.strokeStyle = '#ff8a1f'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-60, 0); ctx.lineTo(-22, 0); ctx.lineTo(-11, 10); ctx.lineTo(0, 0); ctx.lineTo(11, 10); ctx.lineTo(22, 0); ctx.lineTo(60, 0); ctx.stroke();
+  ctx.fillStyle = '#ff8a1f'; ctx.beginPath(); ctx.arc(0, 0, 3, 0, 7); ctx.fill(); ctx.restore();
+  // heading tape
+  const th = 30, ppdH = w / 100;
+  ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, w, th);
+  ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; ctx.lineWidth = 1; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.font = '11px system-ui';
+  const NAMES = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
+  const start = Math.floor((H.hdg - 55) / 5) * 5;
+  for (let d = start; d <= H.hdg + 55; d += 5) {
+    const x = cx + (d - H.hdg) * ppdH, dd = wrap360(d), big = dd % 15 === 0;
+    ctx.beginPath(); ctx.moveTo(x, th); ctx.lineTo(x, th - (big ? 9 : 5)); ctx.stroke();
+    if (dd % 45 === 0) { ctx.font = 'bold 12px system-ui'; ctx.fillText(NAMES[dd], x, 14); ctx.font = '11px system-ui'; }
+    else if (dd % 15 === 0) ctx.fillText(dd, x, 14);
+  }
+  if (T.tBrg >= 0) {
+    const off = wrap180(T.tBrg - H.hdg), x = cx + Math.max(-50, Math.min(50, off)) * ppdH;
+    ctx.fillStyle = '#e94cff'; ctx.beginPath(); ctx.moveTo(x, th); ctx.lineTo(x - 7, th + 9); ctx.lineTo(x + 7, th + 9); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = '#000'; ctx.fillRect(cx - 26, th - 2, 52, 20); ctx.strokeStyle = '#fff'; ctx.strokeRect(cx - 26, th - 2, 52, 20);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 14px system-ui'; ctx.textBaseline = 'middle';
+  ctx.fillText(T.hdg >= 0 || T.have ? `${Math.round(wrap360(hd))}°` : '---', cx, th + 8);
+  // side boxes
+  const box = (x, y, label, val, align) => {
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x, y, 86, 38);
+    ctx.fillStyle = '#9fb6cc'; ctx.font = '10px system-ui'; ctx.textAlign = 'left'; ctx.fillText(label, x + 6, y + 10);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 16px system-ui'; ctx.fillText(val, x + 6, y + 27);
+  };
+  box(6, cy - 19, `SPEED ${$('spdUnit').value}`, spdConv(T.spd).toFixed(1));
+  box(w - 92, cy - 19, T.mode === 'RTL' ? 'TO HOME' : T.mode === 'HOLD' ? 'TO HOLD PT' : 'TO WP', fmtDist(T.distWp));
+  // status strip
+  ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, h - 26, w, 26);
+  ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = T.armed ? '#ff4d4d' : '#2ecc71'; ctx.fillText(T.armed ? 'ARMED' : 'DISARMED', 8, h - 13);
+  ctx.fillStyle = '#ffd166'; ctx.fillText(T.mode, 92, h - 13);
+  ctx.textAlign = 'right'; ctx.fillStyle = T.fix ? '#fff' : '#ff4d4d';
+  ctx.fillText(`${T.fix ? 'GPS ' + T.sats : 'NO GPS'}${T.batt > 0.5 ? '   ' + T.batt.toFixed(1) + 'V' : ''}`, w - 8, h - 13);
+  // warnings sit in their own band above the status strip
+  const warns = [];
+  if (T.flags & 4) warns.push(['RC SWITCH: MANUAL', '#f5c542']);
+  if (T.have && (T.flags & 1) && T.cal >= 0 && T.cal < 2) warns.push([`COMPASS ${CAL_NAMES[T.cal].toUpperCase()}`, T.cal ? '#f5c542' : '#ff4d4d']);
+  if (warns.length) {
+    ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center';
+    const txt = warns.map(w => w[0]).join('   ·   '), tw = ctx.measureText(txt).width + 18;
+    ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(cx - tw / 2, h - 48, tw, 20);
+    let x = cx - tw / 2 + 9; ctx.textAlign = 'left';
+    warns.forEach(([t, c], i) => { if (i) { ctx.fillStyle = '#888'; ctx.fillText('   ·   ', x, h - 38); x += ctx.measureText('   ·   ').width; } ctx.fillStyle = c; ctx.fillText(t, x, h - 38); x += ctx.measureText(t).width; });
+  }
+  requestAnimationFrame(drawHud);
+}
+requestAnimationFrame(drawHud);
+
+// ======================= simulator =======================
+// A pretend boat that speaks exactly the same protocol as the ESP32 firmware.
+class SimBoat {
+  constructor(lat, lon, onLine) {
+    Object.assign(this, { lat, lon, hdg: 0, spd: 0, roll: 0, pitch: 0, mode: 'MANUAL', armed: false, mission: [], up: [], wpIdx: 0,
+      home: { lat, lon }, hold: null, holdRet: false, cur: 0.14, total: 0, thr: 0, rud: 0, batt: 12.6, t: 0, lastErr: 0, lastTarget: -99, onLine, keys: {}, lastGcs: 0, lost: false });
+    this.p = { KP: 1.5, KD: 0.2, WP_RAD: 5, RUD_LEFT: 1100, RUD_CTR: 1500, RUD_RIGHT: 1900, ESC_MIN: 1000, ESC_NEU: 1500, ESC_MAX: 2000, THR_MAX: 100,
+      RC1_MIN: 1000, RC1_TRIM: 1500, RC1_MAX: 2000, RC2_MIN: 1000, RC2_TRIM: 1500, RC2_MAX: 2000, RC3_MIN: 1000, RC3_MAX: 2000, RTL_THR: 40, END_ACT: 0, HOLD_RAD: 10, HOLD_THR: 30, ZONE_MAR: 10, RTL_PATH: 0, GCS_FS: 0, GCS_FS_T: 10, PWR_FS: 1, RC_OVR: 1, DECL: 0, HDG_OFS: 0, HDG_REV: 0, BATT_MULT: 11 };
+    const saved = store.get('simBoat', null);
+    if (saved) { this.mission = saved.mission || []; this.zones = saved.zones || []; for (const k in saved.p || {}) if (k in this.p) this.p[k] = saved.p[k]; }
+    this.zones = this.zones || []; this.zp = new NavZones(); this.zp.prepare(this.zones, this.p.ZONE_MAR);
+    this.crumbs = []; this.crumbGap = 15; this.navSeq = 0; this.navState = 0; this.route = null; this.pathWas = false; this.zup = [];
+    this.t0 = performance.now(); this.testUntil = 0;
+    this.joy = { thr: 0, rud: 0, at: 0 };
+    this.timers = [setInterval(() => this.step(0.05), 50), setInterval(() => this.tlm(), 200),
+      setInterval(() => { if (this.home) this.out(`HOME,${this.home.lat.toFixed(7)},${this.home.lon.toFixed(7)}`);
+        if (this.mode === 'HOLD' && this.hold) this.out(`HOLDPT,${this.hold.lat.toFixed(7)},${this.hold.lon.toFixed(7)},${this.p.HOLD_RAD.toFixed(1)}`);
+        if (this.pathShown && this.armed) { this.out(`PATH,${this.path.length}` + this.path.map(p => `,${p.lat.toFixed(7)},${p.lon.toFixed(7)}`).join('')); this.pathWas = true; }
+        else if (this.pathWas) { this.out('PATH,0'); this.pathWas = false; } }, 1000)];
+    this.out('MSG,Simulator boat ready'); if (this.zones.length) this.msg(`Stored no-go zones: ${this.zones.length}`); if (this.mission.length) this.out(`MSG,Stored mission: ${this.mission.length} waypoints`);
+  }
+  stop() { this.timers.forEach(clearInterval); }
+  persist() { store.set('simBoat', { mission: this.mission, zones: this.zones, p: this.p }); }
+  out(body) { if (this.mute) return; const l = frame(body).trim(); setTimeout(() => this.onLine(l), 5); }
+  msg(t) { this.out('MSG,' + t); }
+  setMode(m, why, holdAt) {
+    if (m === 'AUTO' && !this.mission.length) return this.msg('AUTO refused: no mission');
+    if (m === 'RTL' && !this.home) return this.msg('RTL refused: home not set');
+    if (m === 'AUTO' && this.mode !== 'AUTO' && this.wpIdx >= this.mission.length) this.wpIdx = 0;
+    if (m === 'HOLD') { this.hold = holdAt || { lat: this.lat, lon: this.lon }; this.holdRet = false; this.lastTarget = -99; }
+    if (m !== this.mode) { this.mode = m; this.msg(`Mode ${m} (${why})`); }
+  }
+  receive(f) {
+    const star = f.lastIndexOf('*'), body = f.slice(1, star);
+    if (cs(body) !== f.slice(star + 1, star + 3)) return;
+    if (this.mute) return;    // simulated radio dropout
+    const t = body.split(','); this.lastGcs = performance.now();
+    switch (t[0]) {
+      case 'HB': break;
+      case 'MODE': this.cancelRecovery();
+        if (['MANUAL', 'AUTO', 'HOLD', 'RTL'].includes(t[1])) this.setMode(t[1], 'GCS'); this.out('ACK,MODE,' + this.mode); break;
+      case 'ARM': { this.cancelRecovery(); const a = t[1] === '1'; if (a !== this.armed) { this.armed = a; if (a && !this.homeFixed && !this.boot) this.home = { lat: this.lat, lon: this.lon }; if (a) { this.crumbs = []; this.crumbGap = 15; } this.msg(a ? 'ARMED (GCS)' : 'DISARMED (GCS)'); } this.out(`ACK,ARM,${this.armed ? 1 : 0}`); break; }
+      case 'WPCLR': this.up = []; this.out('ACK,WPCLR'); break;
+      case 'WP': this.up[+t[1]] = { lat: +t[2], lon: +t[3], thr: +t[4] }; this.out(`ACK,WP,${t[1]}`); break;
+      case 'WPEND': { const n = +t[1]; for (let i = 0; i < n; i++) if (!this.up[i]) return this.out(`NAK,WPEND,missing ${i}`);
+        this.mission = this.up.slice(0, n); this.wpIdx = 0; this.lastTarget = -99; this.persist(); this.out(`ACK,WPEND,${n}`); this.msg(`Mission loaded: ${n} waypoints`); break; }
+      case 'WPREQ': this.out(`WPN,${this.mission.length}`); this.mission.forEach((w, i) => this.out(`WPI,${i},${w.lat.toFixed(7)},${w.lon.toFixed(7)},${w.thr}`)); break;
+      case 'WPSET': if (+t[1] < this.mission.length) { this.wpIdx = +t[1]; this.out(`ACK,WPSET,${t[1]}`); } else this.out(`NAK,WPSET,${t[1]},out of range`); break;
+      case 'PREQ': Object.entries(this.p).forEach(([k, v]) => this.out(`PRM,${k},${v.toFixed(4)}`)); break;
+      case 'ZCLR': this.zup = []; this.out('ACK,ZCLR'); break;
+      case 'ZN': { const k = +t[1], n = +t[2]; if (!(k >= 0 && k < MAX_ZONES && n >= 3 && n <= MAX_ZV)) { this.out(`NAK,ZN,${k},max ${MAX_ZONES} zones of 3-${MAX_ZV} corners`); break; } this.zup[k] = new Array(n); this.out(`ACK,ZN,${k}`); break; }
+      case 'ZV': { const k = +t[1]; let v = +t[2]; const z = this.zup[k]; if (!z) { this.out(`NAK,ZV,${k},${t[2]},send ZN first`); break; }
+        for (let i = 3; i + 1 < t.length; i += 2, v++) { if (v >= z.length) { this.out(`NAK,ZV,${k},${t[2]},corner out of range`); return; } z[v] = { lat: +t[i], lon: +t[i + 1] }; }
+        this.out(`ACK,ZV,${k},${t[2]}`); break; }
+      case 'ZEND': { const n = +t[1]; for (let k = 0; k < n; k++) { const z = this.zup[k]; if (!z) return this.out(`NAK,ZEND,zone ${k} incomplete`); for (let i = 0; i < z.length; i++) if (!z[i]) return this.out(`NAK,ZEND,zone ${k} incomplete`); }
+        this.zones = this.zup.slice(0, n).map(z => z.map(p => ({ lat: Math.round(p.lat * 1e7) / 1e7, lon: Math.round(p.lon * 1e7) / 1e7 }))); this.zp.prepare(this.zones, this.p.ZONE_MAR); this.route = null; this.persist();
+        this.out(`ACK,ZEND,${n}`); this.msg(`No-go zones loaded: ${n} (${this.zp.nodes.length} route points)`); break; }
+      case 'ZREQ': this.out(`ZCNT,${this.zones.length}`); this.zones.forEach((z, k) => { this.out(`ZINFO,${k},${z.length}`);
+        for (let v = 0; v < z.length; v += 4) this.out(`ZPT,${k},${v}` + z.slice(v, v + 4).map(p => `,${p.lat.toFixed(7)},${p.lon.toFixed(7)}`).join('')); }); break;
+      case 'PSET': if (t[1] in this.p) { this.p[t[1]] = +t[2]; this.persist(); if (t[1] === 'ZONE_MAR') { this.zp.prepare(this.zones, this.p.ZONE_MAR); this.route = null; } this.out(`ACK,PSET,${t[1]},${(+t[2]).toFixed(4)}`); } else this.out(`NAK,PSET,${t[1]},unknown`); break;
+      case 'SETHOME':
+        if (t.length >= 3) { const la = +t[1], lo = +t[2]; if (!(Math.abs(la) <= 90 && Math.abs(lo) <= 180)) { this.out('NAK,SETHOME,bad position'); break; } this.home = { lat: la, lon: lo }; this.homeFixed = true; }
+        else { this.home = { lat: this.lat, lon: this.lon }; this.homeFixed = false; }
+        this.out(`ACK,SETHOME,${this.home.lat.toFixed(7)},${this.home.lon.toFixed(7)}`); break;
+      case 'RSTTRIP': this.total = 0; this.out('ACK,RSTTRIP'); break;
+      case 'JOY': this.joy = { thr: Math.max(-100, Math.min(100, +t[1])), rud: Math.max(-100, Math.min(100, +t[2])), at: performance.now() }; break;
+      case 'OUT': if (this.armed) { this.out('NAK,OUT,disarm first'); break; } this.testThr = +t[1]; this.testRud = +t[2]; this.testUntil = performance.now() + 700; break;
+      case 'RCSTREAM': this.rcStreamUntil = +t[1] ? performance.now() + 3000 : 0; this.out(`ACK,RCSTREAM,${+t[1] ? 1 : 0}`); break;
+      case 'CALSAVE': { const a = this.calAcc(); if (a < 2 && t[1] !== '1') this.out(`NAK,CALSAVE,accuracy ${a} of 3, keep moving the boat`); else this.out(`ACK,CALSAVE,${a}`); break; }
+      default: this.out(`NAK,${t[0]},unknown command`);
+    }
+  }
+  // same rules as the firmware's navTo(): replan every second or when the target changes
+  navTo(tLat, tLon, id, dt) {
+    const now = performance.now();
+    if (!this.zones.length) this.route = { ok: true, detour: false, escaping: false, goalMoved: false, goal: { lat: tLat, lon: tLon }, pts: [{ lat: tLat, lon: tLon }] };
+    else if (!this.route || this.routeT.lat !== tLat || this.routeT.lon !== tLon || now - this.routeAt >= 1000) {
+      const old = this.route && this.route.pts[0];
+      this.route = this.zp.plan(this.lat, this.lon, tLat, tLon); this.routeT = { lat: tLat, lon: tLon }; this.routeAt = now;
+      if (!old || old.lat !== this.route.pts[0].lat || old.lon !== this.route.pts[0].lon) this.navSeq++;
+      const st = this.route.escaping ? 3 : !this.route.ok ? 4 : this.route.detour ? 2 : 1;
+      if (st !== this.navState) {
+        if (st === 2) this.msg('Route: steering around a no-go zone');
+        if (st === 3) this.msg('Inside a no-go zone: leaving by the nearest edge');
+        if (st === 4) this.msg('No clear route around the no-go zones: heading straight');
+        this.navState = st;
+      }
+    }
+    this.path = this.route.pts.slice(); this.pathShown = this.route.detour || this.route.goalMoved;
+    const p = this.route.pts[0];
+    return this.steer(p.lat, p.lon, id * 1000 + (this.navSeq & 255), dt);
+  }
+  recordCrumb() {
+    if (!this.armed || this.mode === 'RTL') return;
+    const c = this.crumbs[this.crumbs.length - 1];
+    if (c && distM(c.lat, c.lon, this.lat, this.lon) < this.crumbGap) return;
+    if (this.crumbs.length >= 200) { this.crumbs = this.crumbs.filter((_, i) => i % 2); this.crumbGap *= 2; }
+    this.crumbs.push({ lat: this.lat, lon: this.lon });
+  }
+  steer(tLat, tLon, id, dt) {
+    this.tBrg = bearing(this.lat, this.lon, tLat, tLon);
+    const err = wrap180(this.tBrg - this.hdg);
+    const dErr = id === this.lastTarget ? wrap180(err - this.lastErr) / dt : 0;
+    this.lastErr = err; this.lastTarget = id;
+    return Math.max(-100, Math.min(100, this.p.KP * err + this.p.KD * dErr));
+  }
+  // Power cut: same rules as the firmware's recoveryCheck()
+  powerCut() {
+    this.snap = { armed: this.armed, mode: this.mode, wpIdx: this.wpIdx, home: this.home && { ...this.home }, homeFixed: this.homeFixed,
+                  hold: this.hold && { ...this.hold }, lat: this.lat, lon: this.lon, at: performance.now() };
+    this.crumbs = []; this.route = null;
+    Object.assign(this, { armed: false, mode: 'MANUAL', wpIdx: 0, home: null, homeFixed: false, hold: null, mute: true,
+                          boot: { at: performance.now(), cancelled: false }, lastGcs: 0, lost: false });
+    setTimeout(() => { this.mute = false; this.msg('BoatPilot ready (restarted)'); if (this.mission.length) this.msg(`Stored mission: ${this.mission.length} waypoints`); }, 1500);
+  }
+  cancelRecovery() { if (this.boot && !this.boot.cancelled) { this.boot.cancelled = true; this.msg('Power-loss recovery cancelled by GCS'); } }
+  recover() {
+    const s = this.snap, b = this.boot; this.boot = null;
+    const ago = (performance.now() - s.at) / 1000, moved = distM(s.lat, s.lon, this.lat, this.lon);
+    const fresh = ago <= 180 && moved <= 150;
+    if (!this.home) {
+      if (fresh && s.home) { this.home = s.home; this.homeFixed = s.homeFixed; this.msg('Restart: home restored'); }
+      else { this.home = { lat: this.lat, lon: this.lon }; this.msg('Home set at first GPS fix'); }
+    }
+    const running = fresh && s.armed && ['AUTO', 'RTL', 'HOLD'].includes(s.mode), act = Math.round(this.p.PWR_FS);
+    if (running && !b.cancelled && act !== 0) {
+      this.msg(`Power-loss restart (${ago.toFixed(0)} s, drifted ${moved.toFixed(0)} m)`);
+      this.armed = true; this.msg('ARMED (power-loss recovery)');
+      if (act === 2 && s.mode === 'AUTO' && this.mission.length) { this.wpIdx = Math.min(s.wpIdx, this.mission.length - 1); this.setMode('AUTO', `resuming at WP ${this.wpIdx + 1}`); }
+      else if (act === 2 && s.mode === 'HOLD' && s.hold) this.setMode('HOLD', 'resuming HOLD', s.hold);
+      else this.setMode('RTL', act === 2 ? 'resuming RTL' : 'returning home after power loss');
+    } else if (running) this.msg('Power-loss restart: staying stopped');
+  }
+  step(dt) {
+    this.t += dt; let thr = 0, rud = 0; this.tBrg = -1; this.distWp = -1;
+    // lost-link watch (same rules as firmware)
+    const silent = this.lastGcs && (performance.now() - this.lastGcs) > this.p.GCS_FS_T * 1000;
+    if (silent && !this.lost) {
+      this.lost = true; this.msg('GCS link lost');
+      if (this.p.GCS_FS > 0.5 && this.armed && this.mode !== 'RTL' && this.mode !== 'MANUAL') this.setMode('RTL', 'GCS link lost');
+    } else if (!silent && this.lost) { this.lost = false; this.msg('GCS link restored'); }
+    if (this.boot && performance.now() - this.boot.at > 6000) this.recover();   // 'GPS fix' 6 s after restart
+    this.distHome = this.home ? distM(this.lat, this.lon, this.home.lat, this.home.lon) : -1;
+    this.pathShown = false; this.recordCrumb();
+    if (this.armed) {
+      if (this.mode === 'MANUAL') {   // no RC in the simulator: joystick / WASD from BoatGCS, 0.5 s deadman
+        if (performance.now() - this.joy.at < 500) { thr = this.joy.thr; rud = this.joy.rud; }
+      } else if (this.mode === 'AUTO' && this.wpIdx < this.mission.length) {
+        const w = this.mission[this.wpIdx];
+        this.distWp = distM(this.lat, this.lon, w.lat, w.lon);
+        const r = this.navTo(w.lat, w.lon, this.wpIdx, dt);
+        const blockedWp = this.route.goalMoved && distM(this.lat, this.lon, this.route.goal.lat, this.route.goal.lon) < this.p.WP_RAD;
+        if (this.distWp < this.p.WP_RAD || blockedWp) {
+          this.msg(blockedWp ? `WP ${this.wpIdx + 1} is inside a no-go zone: reached closest safe point` : `Reached WP ${this.wpIdx + 1}`); this.wpIdx++;
+          if (this.wpIdx >= this.mission.length) { this.msg('Mission complete'); const last = this.mission[this.mission.length - 1]; this.p.END_ACT > 0.5 ? this.setMode('RTL', 'mission end') : this.setMode('HOLD', 'mission end: holding at last WP', { lat: last.lat, lon: last.lon }); }
+        } else { thr = w.thr; rud = r; }
+      } else if (this.mode === 'RTL') {
+        this.distWp = this.distHome;
+        const retrace = this.p.RTL_PATH > 0.5, reach = Math.max(this.p.WP_RAD, 6);
+        if (retrace) while (this.crumbs.length && distM(this.lat, this.lon, this.crumbs.at(-1).lat, this.crumbs.at(-1).lon) < reach) this.crumbs.pop();
+        const homeLeg = !retrace || !this.crumbs.length, tg = homeLeg ? this.home : this.crumbs.at(-1);
+        const r = this.navTo(tg.lat, tg.lon, homeLeg ? -1 : -3, dt);
+        if (homeLeg && this.route.goalMoved && distM(this.lat, this.lon, this.route.goal.lat, this.route.goal.lon) < this.p.WP_RAD) {
+          this.msg('Home is inside a no-go zone: holding at the closest safe point'); this.setMode('HOLD', 'RTL done', { ...this.route.goal });
+        } else if (homeLeg && this.distHome < this.p.WP_RAD) { this.msg('Home reached'); this.setMode('HOLD', 'RTL done: holding at home', { ...this.home }); }
+        else {
+          thr = this.p.RTL_THR; rud = r;
+          if (retrace) { for (let i = this.crumbs.length - 2; i >= 0 && this.path.length < 5; i--) this.path.push(this.crumbs[i]); if (!homeLeg) this.path.push(this.home); this.pathShown = true; }
+        }
+      } else if (this.mode === 'HOLD' && this.hold && this.p.HOLD_RAD > 0) {
+        // station keeping, same rules as the firmware
+        this.distWp = distM(this.lat, this.lon, this.hold.lat, this.hold.lon);
+        if (this.distWp > this.p.HOLD_RAD && !this.holdRet) { this.holdRet = true; this.msg('HOLD: drifted out, returning'); }
+        else if (this.distWp < Math.max(2, this.p.HOLD_RAD * 0.3)) this.holdRet = false;
+        if (this.holdRet) { thr = this.p.HOLD_THR; rud = this.navTo(this.hold.lat, this.hold.lon, -2, dt); }
+        else this.tBrg = bearing(this.lat, this.lon, this.hold.lat, this.hold.lon);
+      }
+    }
+    const lim = Math.max(0, Math.min(100, this.p.THR_MAX)); thr = Math.max(-lim, Math.min(lim, thr));
+    if (!this.armed && performance.now() < this.testUntil) {   // output test: show the slider positions as %
+      const c = this.p.RUD_CTR, R = this.p.RUD_RIGHT, L = this.p.RUD_LEFT, d = this.testRud - c;
+      rud = (d !== 0 && Math.sign(d) === Math.sign(R - c)) ? d / (R - c) * 100 : (L !== c ? -d / (L - c) * 100 : 0);
+      rud = Math.max(-100, Math.min(100, rud));
+    }
+    if (performance.now() < (this.rcStreamUntil || 0) && (!this.lastRc || performance.now() - this.lastRc > 100)) {
+      this.lastRc = performance.now(); const s = this.t;   // a pretend transmitter being waved around
+      this.out(`RCR,${Math.round(1505 + 390 * Math.sin(s * 1.3))},${Math.round(1495 + 420 * Math.sin(s * 0.8))},${Math.floor(s / 3) % 2 ? 1900 : 1100},7`);
+    }
+    this.thr = thr; this.rud = rud;
+    // boat physics (rough)
+    const tgt = thr >= 0 ? thr / 100 * 5 : thr / 100 * 1.5, prev = this.spd;
+    this.spd += (tgt - this.spd) * dt / 1.5;
+    const turn = rud / 100 * 40 * Math.min(1, Math.abs(this.spd) / 1.5) * Math.sign(this.spd || 1);
+    this.hdg = wrap360(this.hdg + turn * dt);
+    const dn = this.spd * Math.cos(this.hdg * D2R) * dt + this.cur * 0.55 * dt, de = this.spd * Math.sin(this.hdg * D2R) * dt + this.cur * 0.83 * dt; // + wind/current drift
+    this.lat += dn / 111320; this.lon += de / (111320 * Math.cos(this.lat * D2R));
+    if (Math.abs(this.spd) > 0.3) this.total += Math.hypot(dn, de);
+    this.roll += ((-turn * 0.3) + Math.sin(this.t * 1.3) * 1.5 - this.roll) * dt * 2;
+    this.pitch += (((this.spd - prev) / dt) * 2 + this.spd * 0.8 + Math.sin(this.t * 0.9) - this.pitch) * dt * 2;
+    this.batt = Math.max(10.5, this.batt - Math.abs(thr) / 100 * dt * 0.0006);
+  }
+  calAcc() { const s = (performance.now() - this.t0) / 1000; return s < 8 ? 1 : s < 15 ? 2 : 3; }   // compass 'calibrates' over time
+  tlm() {
+    const n = (v, d) => v.toFixed(d);
+    this.out(`TLM,1,14,0.8,${n(this.lat, 7)},${n(this.lon, 7)},${n(this.hdg, 1)},${n(this.hdg, 1)},${n(Math.abs(this.spd), 2)},${n(this.roll, 1)},${n(this.pitch, 1)},${this.mode},${this.armed ? 1 : 0},` +
+      `${this.wpIdx},${this.mission.length},${n(this.distWp, 1)},${n(this.distHome, 1)},${n(this.total, 1)},${n(this.thr, 0)},${n(this.rud, 0)},${n(this.batt, 2)},1,${n(this.tBrg ?? -1, 1)},${this.calAcc()}`);
+  }
+}
+// Test helper: type  simDropLink(20)  in the browser console to cut the simulated radio for 20 s.
+window.simCurrent = v => { if (link.sim) link.sim.cur = +v; return 'ok'; };
+window.simDropLink = s => { if (!link.sim) return 'start the simulator first'; link.sim.mute = true; log(`Simulated radio dropout for ${s} s`, 'warn'); setTimeout(() => { if (link.sim) link.sim.mute = false; }, s * 1000); return 'ok'; };
+
+// ======================= Calibrate tab =======================
+const CAL_NAMES = ['Unreliable', 'Low', 'Medium', 'High'];
+function updateCalUi() {
+  const el = $('calLevel'), bar = $('calBar');
+  if (!T.have || T.cal < 0) { el.textContent = T.have ? 'No compass found' : '—'; el.style.color = ''; bar.style.width = '0'; return; }
+  const col = ['var(--bad)', 'var(--warn)', '#9fd3ff', 'var(--ok)'][T.cal];
+  el.textContent = CAL_NAMES[T.cal]; el.style.color = col; bar.style.width = `${(T.cal + 1) * 25}%`; bar.style.background = col;
+}
+$('btnCalSave').onclick = () => {
+  if (!link.kind) return log('Not connected', 'err');
+  sendAwait('CALSAVE', 'CALSAVE').then(r => { toast('Compass calibration saved in the sensor.'); log(`Compass calibration saved (level ${CAL_NAMES[+r.split(',')[1]] || '?'})`, 'ok'); })
+    .catch(e => { const why = e.message.replace(/^CALSAVE,?/, ''); toast('Not saved: ' + why, true); log('Compass calibration not saved: ' + why, 'err'); });
+};
+
+// --- RC receiver ---
+const rc = { on: false, timer: null, ch: [] };
+const RC_NAMES = ['CH1 steering', 'CH2 throttle', 'CH3 switch'];
+function renderRc() {
+  const pct = v => Math.max(0, Math.min(100, (v - 800) / 14));
+  $('rcBody').innerHTML = [0, 1, 2].map(i => {
+    const c = rc.ch[i] || {};
+    if (!c.fresh) return `<tr><td>${RC_NAMES[i]}</td><td class="hint">${rc.on ? 'no signal' : '—'}</td><td></td><td></td><td></td></tr>`;
+    const lo = pct(c.min), hi = pct(c.max);
+    return `<tr><td>${RC_NAMES[i]}</td><td><div class="rcbar"><i style="left:${lo}%;width:${hi - lo}%"></i><b style="left:calc(${pct(c.v)}% - 1px)"></b></div></td>
+      <td>${c.min}</td><td>${i < 2 ? c.v : '—'}</td><td>${c.max}</td></tr>`;
+  }).join('');
+}
+handlers.RCR = f => {
+  if (!rc.on) return;
+  const flags = +f[4];
+  for (let i = 0; i < 3; i++) {
+    const v = +f[i + 1], c = rc.ch[i] || (rc.ch[i] = {});
+    c.v = v; c.fresh = !!(flags >> i & 1);
+    if (c.fresh) { c.min = Math.min(c.min ?? v, v); c.max = Math.max(c.max ?? v, v); }
+  }
+  renderRc();
+};
+function rcStop() { rc.on = false; clearInterval(rc.timer); if (link.kind) send('RCSTREAM,0'); $('btnRcStart').textContent = 'Start'; $('btnRcSave').disabled = true; }
+$('btnRcStart').onclick = () => {
+  if (rc.on) return rcStop();
+  if (!link.kind) return log('Not connected', 'err');
+  rc.on = true; rc.ch = []; renderRc();
+  send('RCSTREAM,1'); rc.timer = setInterval(() => link.kind ? send('RCSTREAM,1') : rcStop(), 1000);
+  $('btnRcStart').textContent = 'Stop'; $('btnRcSave').disabled = false;
+};
+$('btnRcSave').onclick = async () => {
+  const [s, t, w] = rc.ch, bad = [];
+  for (const [c, name] of [[s, 'CH1 steering'], [t, 'CH2 throttle']]) {
+    if (!c || !c.fresh) bad.push(`${name}: no signal`);
+    else if (c.max - c.min < 300) bad.push(`${name}: move the stick to both ends`);
+  }
+  if (!bad.length && (s.v - s.min < 100 || s.max - s.v < 100)) bad.push('CH1 steering: centre the stick before saving');
+  if (bad.length) { toast(bad.join(' · '), true); bad.forEach(b => log('RC calibration: ' + b, 'err')); return; }
+  const vals = [['RC1_MIN', s.min], ['RC1_TRIM', s.v], ['RC1_MAX', s.max], ['RC2_MIN', t.min], ['RC2_TRIM', t.v], ['RC2_MAX', t.max]];
+  if (w && w.fresh && w.max - w.min >= 300) vals.push(['RC3_MIN', w.min], ['RC3_MAX', w.max]);
+  else log('CH3 switch not calibrated (no signal or not flipped); keeping its previous values', 'warn');
+  try { for (const [p, v] of vals) await setParam(p, v); rcStop(); toast('RC calibration saved.'); log('RC calibration saved: ' + vals.map(([p, v]) => `${p} ${v}`).join(', '), 'ok'); }
+  catch (e) { log('RC calibration failed: ' + e.message, 'err'); }
+};
+
+// --- outputs ---
+let outTimer = null;
+const slVal = id => +$(id).value;
+function setSl(id, v) { $(id).value = v; $(id === 'rudSl' ? 'rudVal' : 'thrVal').textContent = Math.round(v); }
+['rudSl', 'thrSl'].forEach(id => $(id).addEventListener('input', () => setSl(id, slVal(id))));
+document.querySelectorAll('.nudge').forEach(b => b.onclick = () => { if (!$(b.dataset.s).disabled) setSl(b.dataset.s, slVal(b.dataset.s) + +b.dataset.d); });
+document.querySelectorAll('.goto').forEach(b => b.onclick = () => { if (b.dataset.p in params && !$(b.dataset.s).disabled) setSl(b.dataset.s, params[b.dataset.p]); });
+document.querySelectorAll('.setp').forEach(b => b.onclick = () => {
+  if (!link.kind) return log('Not connected', 'err');
+  const p = b.dataset.p, v = slVal(b.dataset.s);
+  if (b.dataset.s === 'thrSl' && !$('propOff').checked) return toast('Tick "propeller is removed" to set throttle points.', true);
+  setParam(p, v).then(() => { log(`${p} = ${v} µs`, 'ok'); syncCalUi(); }).catch(e => log(e.message, 'err'));
+});
+$('propOff').onchange = () => { $('thrSl').disabled = !$('propOff').checked; if (!$('propOff').checked) setSl('thrSl', params.ESC_NEU ?? 1500); };
+$('btnNoRev').onclick = () => { if (!link.kind) return log('Not connected', 'err'); setParam('ESC_MIN', params.ESC_NEU ?? 1500).then(() => { log('Forward-only ESC: reverse disabled', 'ok'); syncCalUi(); }).catch(e => log(e.message, 'err')); };
+$('btnThrMax').onclick = () => { if (!link.kind) return log('Not connected', 'err'); const v = Math.max(5, Math.min(100, +$('thrMax').value || 100)); setParam('THR_MAX', v).then(() => { log(`Throttle limit ${v}%`, 'ok'); syncCalUi(); }).catch(e => log(e.message, 'err')); };
+function outStop(why) {
+  if (!outTimer) return; clearInterval(outTimer); outTimer = null;
+  $('btnOutTest').textContent = 'Start output test'; $('btnOutTest').classList.remove('on');
+  $('outState').textContent = why || 'Test stopped. The boat returns to stopped / straight by itself.';
+}
+$('btnOutTest').onclick = () => {
+  if (outTimer) return outStop();
+  if (!link.kind) return log('Not connected', 'err');
+  if (T.armed) return toast('Disarm the boat first.', true);
+  $('btnOutTest').textContent = 'Stop output test'; $('btnOutTest').classList.add('on');
+  $('outState').textContent = 'TEST RUNNING: the sliders drive the servo and ESC.';
+  outTimer = setInterval(() => {
+    if (!link.kind || T.armed) return outStop(T.armed ? 'Stopped: boat was armed.' : 'Stopped: disconnected.');
+    const thr = $('propOff').checked ? slVal('thrSl') : (params.ESC_NEU ?? 1500);
+    send(`OUT,${Math.round(thr)},${Math.round(slVal('rudSl'))}`);
+  }, 200);
+};
+function syncCalUi() {
+  const p = params, us = k => k in p ? `${Math.round(p[k])}` : '?';
+  $('rudSaved').textContent = `Saved: left ${us('RUD_LEFT')}, straight ${us('RUD_CTR')}, right ${us('RUD_RIGHT')} µs`;
+  const rev = 'ESC_MIN' in p && 'ESC_NEU' in p && p.ESC_NEU - p.ESC_MIN > 20;
+  $('escSaved').textContent = `Saved: ${rev ? `reverse ${us('ESC_MIN')}, ` : 'no reverse, '}stopped ${us('ESC_NEU')}, forward ${us('ESC_MAX')} µs · limit ${us('THR_MAX')}%`;
+  if ('THR_MAX' in p && document.activeElement !== $('thrMax')) $('thrMax').value = p.THR_MAX;
+  if (!outTimer) { if ('RUD_CTR' in p) setSl('rudSl', p.RUD_CTR); if ('ESC_NEU' in p) setSl('thrSl', p.ESC_NEU); }
+}
+renderRc();
+// ======================= manual drive: on-screen joystick + W A S D =======================
+// Works on the real boat and in the simulator, in MANUAL mode with no RC signal.
+// The boat stops by itself if these messages stop for half a second.
+const joy = { x: 0, y: 0, drag: false, keys: {}, stopsLeft: 0 };
+function joyShown() { return link.kind && T.have && T.mode === 'MANUAL' && T.armed; }
+// knob travel scales with the pad, which is smaller on phones
+const joyGeom = () => { const p = $('joyPad').clientWidth || 190, k = $('joyKnob').offsetWidth || 62; return { c: (p - k) / 2, r: (p - k) / 2 }; };
+function joyPlace() { const g = joyGeom(); $('joyKnob').style.left = `${g.c + joy.x * g.r}px`; $('joyKnob').style.top = `${g.c - joy.y * g.r}px`; }
+function joyFromEvent(e) {
+  const r = $('joyPad').getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const R = joyGeom().r; let x = (e.clientX - cx) / R, y = -(e.clientY - cy) / R; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
+  joy.x = x; joy.y = y; joyPlace();
+}
+$('joyPad').addEventListener('pointerdown', e => { joy.drag = true; $('joyPad').setPointerCapture(e.pointerId); joyFromEvent(e); e.preventDefault(); });
+$('joyPad').addEventListener('pointermove', e => { if (joy.drag) joyFromEvent(e); });
+const joyRelease = () => { joy.drag = false; joy.x = 0; joy.y = 0; joyPlace(); };
+$('joyPad').addEventListener('pointerup', joyRelease); $('joyPad').addEventListener('pointercancel', joyRelease);
+$('joyPow').oninput = () => { $('joyPowV').textContent = $('joyPow').value + '%'; store.set('joyPow', +$('joyPow').value); };
+$('joyPow').value = store.get('joyPow', 50); $('joyPowV').textContent = $('joyPow').value + '%';
+const typing = e => /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox';
+const KEYMAP = { w: 'f', arrowup: 'f', s: 'b', arrowdown: 'b', a: 'l', arrowleft: 'l', d: 'r', arrowright: 'r' };
+addEventListener('keydown', e => { const k = KEYMAP[e.key.toLowerCase()]; if (!k || typing(e) || !joyShown()) return; joy.keys[k] = true; e.preventDefault(); });
+addEventListener('keyup', e => { const k = KEYMAP[e.key.toLowerCase()]; if (k) joy.keys[k] = false; });
+addEventListener('blur', () => { joy.keys = {}; joyRelease(); });
+setInterval(() => {
+  const show = joyShown();
+  $('joyBox').style.display = show ? 'block' : 'none';
+  if (show && !joy.shown) joyPlace();   // size is only known once visible
+  joy.shown = show;
+  if (!show) { if (joy.drag) joyRelease(); joy.keys = {}; joy.stopsLeft = 0; return; }
+  const k = joy.keys, pow = +$('joyPow').value;
+  let ty = joy.y, tx = joy.x;
+  if (k.f || k.b || k.l || k.r) { ty = (k.f ? 1 : 0) - (k.b ? 1 : 0); tx = (k.r ? 1 : 0) - (k.l ? 1 : 0); }
+  const thr = Math.round(ty * pow), rud = Math.round(tx * 100);
+  const active = joy.drag || k.f || k.b || k.l || k.r;
+  $('joyBox').classList.toggle('active', active);
+  $('joyOut').textContent = `thr ${thr}% · rud ${rud}%`;
+  // send while in use, plus a few zero messages after letting go so the boat stops promptly
+  if (active) { joy.stopsLeft = 3; send(`JOY,${thr},${rud}`); }
+  else if (joy.stopsLeft > 0) { joy.stopsLeft--; send('JOY,0,0'); }
+}, 100);
+$('btnDrop').onclick = () => window.simDropLink(30);
+$('btnPwr').onclick = () => { if (!link.sim) return log('Start the simulator first', 'err'); log('Simulated power loss: boat restarting…', 'warn'); link.sim.powerCut(); };
+// ======================= phone: bottom tab bar, data chips, screen wake, offline app =======================
+const phoneMQ = matchMedia('(max-width:760px), (max-height:500px) and (pointer:coarse)');
+function setPanel(p) {
+  document.body.dataset.panel = p === 'map' ? 'map' : p === 'hud' ? 'hud' : 'tab';
+  if (p.startsWith('t')) switchTab(p);
+  document.querySelectorAll('#phoneNav button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
+  store.set('panel', p); curPanel = p;
+  setTimeout(() => { map.invalidateSize?.(); if (typeof joyPlace === 'function') joyPlace(); }, 60);
+}
+let curPanel = store.get('panel', 'hud');
+document.querySelectorAll('#phoneNav button').forEach(b => b.onclick = () => setPanel(b.dataset.p === curPanel && b.dataset.p !== 'map' ? 'map' : b.dataset.p));
+addEventListener('resize', () => setTimeout(() => { map.invalidateSize?.(); if (typeof joyPlace === 'function') joyPlace(); }, 60));
+setPanel(curPanel);
+function updateChips() {
+  if (!phoneMQ.matches) return;
+  if (!T.have) { $('chips').innerHTML = ''; return; }
+  const lbl = T.mode === 'RTL' ? 'Home' : T.mode === 'HOLD' ? 'Hold' : 'WP';
+  const gps = T.fix ? `<span><small>GPS</small>${T.sats}</span>` : '<span style="color:var(--bad)">NO GPS</span>';
+  $('chips').innerHTML = `<span class="tap" id="chipSpd"><small>Spd</small>${spdConv(T.spd).toFixed(1)} ${esc($('spdUnit').value)}</span>` +
+    `<span><small>Hdg</small>${T.hdg >= 0 ? T.hdg.toFixed(0) + '°' : '—'}</span>` +
+    (T.distWp >= 0 ? `<span><small>To ${lbl}</small>${fmtDist(T.distWp)}</span>` : '') +
+    `<span><small>Home</small>${fmtDist(T.distHome)}</span>` + gps +
+    (T.batt > 0.5 ? `<span><small>Batt</small>${T.batt.toFixed(1)}V</span>` : '');
+}
+$('chips').addEventListener('click', e => {   // tap the speed chip to change units
+  if (!e.target.closest('#chipSpd')) return;
+  const s = $('spdUnit'); s.selectedIndex = (s.selectedIndex + 1) % s.options.length; s.dispatchEvent(new Event('change'));
+});
+// keep the phone's screen on while connected, so the link (and joystick) don't stop
+let wakeLock = null;
+async function keepAwake(on) {
+  try {
+    if (on && !wakeLock && navigator.wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
+    if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && link.kind) keepAwake(true); });
+// offline / installable app (only when served from a web address, not opened as a file)
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(e => log('Offline mode unavailable: ' + e.message, 'warn'));
+
+zonesChanged(); renderMission(); updateConnUi();
+if (missingIds.size) log(`Warning: this copy of BoatGCS.html is missing parts (${[...missingIds].join(', ')}). Re-download the latest file.`, 'err');
+log('BoatGCS ready. Connect a radio/USB, or start the simulator.');
+}
+</script>
+</body>
+</html>
