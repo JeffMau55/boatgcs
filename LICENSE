@@ -1,0 +1,33 @@
+BoatPilot and BoatGCS
+Copyright (c) 2026 JeffMau55. All rights reserved.
+
+This software, including the BoatPilot firmware, the BoatGCS ground station,
+their documentation, icons and diagrams (the "Software"), is the property of
+the copyright holder. It is NOT open source.
+
+WHAT YOU MAY DO
+  - View the source code in this repository.
+  - Use the published BoatGCS web app for your own personal, non-commercial use.
+
+WHAT YOU MAY NOT DO without prior written permission from the copyright holder
+  - Copy, modify, adapt, translate or create derivative works of the Software.
+  - Publish, distribute, sublicense, sell or host copies of the Software,
+    whether modified or unmodified.
+  - Use the Software, or any part of it, in a commercial product or service.
+  - Remove or change this notice or any copyright notice in the Software.
+
+GitHub's Terms of Service let GitHub users view and fork public repositories
+on GitHub. That does not grant any other right in this list.
+
+To ask for permission, contact the copyright holder through GitHub
+(https://github.com/JeffMau55).
+
+Third-party components keep their own licenses; see THIRD-PARTY-NOTICES.md.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. THE SOFTWARE CONTROLS A
+REAL VESSEL; THE USER IS SOLELY RESPONSIBLE FOR SAFE OPERATION. IN NO EVENT
+SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, INJURY, LOSS OR
+OTHER LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS
+USE.
